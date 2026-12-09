@@ -1,0 +1,5 @@
+# Claude Code local state and agent worktrees (keep skills and agents tracked)
+.claude/*
+!.claude/skills/
+!.claude/agents/
+.claude/worktrees/
