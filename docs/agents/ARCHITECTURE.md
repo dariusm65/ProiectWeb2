@@ -35,9 +35,9 @@ Architecture decisions and external contracts are approved; application code wil
 | Agent ledger & lint | `docs/agents/` | Decisions (`D-*`), patterns, contracts (`C-*`), open questions (`Q-*`), and `ledger-lint.py` | Contributors & AI agents |
 | Design system | `docs/design/` | Semantic light/dark tokens, `registry.yaml`, HTML `mocks/`, and Playwright `screens/` (`D-006`) | UI planning & Playwright checks |
 | Requirements & field docs | `docs/brief.md`, `docs/REQUIREMENTS.md`, `DATA.md`, `FIELD.md` | Traceability matrix, Sibiu dataset provenance/hash, INFP fixtures, and Sibiu field survey | Import pipeline & verification |
-| Express API & workers _(planned)_ | Application backend (`D-001`, `D-002`, `D-004`, `D-005`) | `/api/*` + `/api/docs`, startup SQL migrations, live-DB RBAC, Nominatim geocoder, INFP polling & alert grouping | PostgreSQL 16, Nominatim, INFP feed, SMTP |
-| React + Vite SPA _(planned)_ | Application frontend (`D-001`, `D-006`) | Leaflet maps, "strada mea" search, felt intensity reporting, statistics, role UIs, offline PWA safety guides | Express API (`C-001`), OSM raster tiles (`C-004`) |
-| Test & CI suite _(planned)_ | Vitest/Supertest, Playwright, `.github/workflows/` (`D-003`, `D-007`) | Real-Postgres API tests, simulated-time aftershock tests, E2E/offline PWA/screenshot tests, CI & Azure deploy | PostgreSQL 16, Mailpit, built SPA/API |
+| Express API & migrations | `backend/` (`D-001`, `D-002`, `D-004`, `D-005`) | `/api/*` + `/api/docs`, advisory-locked startup SQL migrations, cookie+CSRF+live-DB RBAC, DB auth rate limiting, role seed | PostgreSQL 16, Nominatim _(planned)_, INFP feed _(planned)_, SMTP |
+| React + Vite SPA | `frontend/` (`D-001`, `D-006`) | Semantic light/dark token UI (`DS-p39-001`), `/login` & `/register` (`DS-p39-002`), `/protected` live-DB RBAC probe (`DS-p39-003`) | Express API (`C-001`), OSM raster tiles (`C-004`, _planned_) |
+| Test, CI & deploy suite | `backend/tests/`, `e2e/`, `.github/workflows/ci.yml`, `scripts/smoke.sh`, `docs/DEPLOY.md` (`D-003`, `D-007`) | Real-Postgres API & RBAC matrix tests, Playwright E2E & light/dark screenshots, GitHub Actions CI & SSH Azure deploy | PostgreSQL 16, Mailpit, built SPA/API |
 
 ## Data flow
 1. **Assessed building import & geocoding (`D-004`, `C-002`, `C-004`):** Import pipeline normalizes and deduplicates official Sibiu addresses, checks `geocode_cache` and prior human decisions, queries Nominatim at `<= 1 req/s` within the Sibiu bounding box, and gates public map visibility at `>= 0.85` confidence or human `curator`/`admin` approval.
@@ -65,11 +65,13 @@ Architecture decisions and external contracts are approved; application code wil
 | `ALERT_MIN_MAGNITUDE_RO`, `ALERT_WINDOW_HOURS`, `ALERT_RADIUS_KM`, `ALERT_ESCALATION_DELTA` | Environment / DB config | Alert engine | Defaults: `5.0`, `6` h, `50` km, `+0.5` magnitude (`D-005`) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Environment / Docker Compose | Nodemailer alert mailer | `Mailpit` locally/CI; `Brevo` SMTP in production (`D-005`, `C-005`) |
 | `UPLOADS_DIR` | Environment / Docker Compose | Field photo storage | Backed by persistent Docker volume (`D-007`) |
+| `AUTH_RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_WINDOW_MS` | Environment | Auth rate limiter | PostgreSQL `auth_rate_limits` window settings (`D-002`) |
+| `SEED_ON_STARTUP`, `SEED_<ROLE>_EMAIL`, `SEED_<ROLE>_PASSWORD` | Environment (`.env` / `.env.prod` / GitHub Secrets) | `backend/src/seed.ts` & `scripts/smoke.sh` | Idempotent seed & smoke check for `visitor`, `subscriber`, `curator`, `admin` (`D-001`, `D-002`) |
 
 ## Build, deploy, runtime
-- **Local & grading:** `docker compose up --build` starts PostgreSQL 16, Mailpit, the Express REST API (running sequential SQL migrations on startup), and the built React SPA (`D-007`).
-- **CI:** GitHub Actions runs lint, `tsc --noEmit`, Vitest + Supertest against a Postgres 16 service container, `npm audit --omit=dev`, Playwright E2E, and `python3 docs/agents/tools/ledger-lint.py` (`D-003`).
-- **Production:** Merges to `main` deploy automatically via GitHub Actions to an Ubuntu Azure VM running Docker Compose behind Caddy (automatic HTTPS) on a DuckDNS domain (`D-007`). See [AGENTS.md](../../AGENTS.md) sections 2 and 5.
+- **Local & grading:** `docker compose up --build` starts PostgreSQL 16, Mailpit, and the non-root Node 22 container serving both the Express REST API (running sequential SQL migrations on startup) and the built React SPA (`D-007`).
+- **CI:** GitHub Actions (`.github/workflows/ci.yml`) runs `python3 docs/agents/tools/ledger-lint.py`, `npm run lint`, `npm run typecheck`, Vitest + Supertest against a Postgres 16 service container, `npm audit --omit=dev`, Playwright E2E, and `scripts/smoke.sh` (`D-003`).
+- **Production:** Merges to `main` deploy automatically via GitHub Actions over SSH to the Ubuntu Azure VM (`p39-sibiu.duckdns.org`), where host-level `caddy.service` (ports `80`/`443`, automatic HTTPS) reverse-proxies to `docker-compose.prod.yml` (`127.0.0.1:3000:3000`) (`D-007`). See [DEPLOY.md](../DEPLOY.md) and [AGENTS.md](../../AGENTS.md) sections 2 and 5.
 
 ## Boundaries
 All HTTP and third-party boundaries are governed by [CONTRACTS.md](CONTRACTS.md) (`C-001`–`C-005`). Secrets and SMTP credentials must never be committed or given hard-coded fallbacks (`D-001`).

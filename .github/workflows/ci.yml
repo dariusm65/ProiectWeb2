@@ -1,0 +1,171 @@
+name: CI & Deploy
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Lint, Typecheck, PostgreSQL 16 Tests, Audit & E2E
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: p39_ci
+          POSTGRES_PASSWORD: p39_ci_ephemeral_service_password
+          POSTGRES_DB: p39_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U p39_ci -d p39_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DATABASE_URL: postgresql://p39_ci:p39_ci_ephemeral_service_password@127.0.0.1:5432/p39_test
+      TEST_DATABASE_URL: postgresql://p39_ci:p39_ci_ephemeral_service_password@127.0.0.1:5432/p39_test
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3 for agent ledger lint
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run agent knowledge ledger lint
+        run: python3 docs/agents/tools/ledger-lint.py
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install workspace dependencies
+        run: npm ci
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run strict TypeScript check (tsc --noEmit)
+        run: npm run typecheck
+
+      - name: Run Vitest + Supertest suite on PostgreSQL 16 (including RBAC 401/403 matrix)
+        run: npm test
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev
+
+      - name: Build frontend SPA and backend API
+        run: npm run build
+
+      - name: Install Playwright Chromium browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E tests
+        run: npm run test:e2e
+
+      - name: Verify smoke script against built stack
+        env:
+          SEED_VISITOR_EMAIL: visitor.e2e@p39-sibiu.local
+          SEED_VISITOR_PASSWORD: VisitorE2ePassword!2026
+          SEED_SUBSCRIBER_EMAIL: subscriber.e2e@p39-sibiu.local
+          SEED_SUBSCRIBER_PASSWORD: SubscriberE2ePassword!2026
+          SEED_CURATOR_EMAIL: curator.e2e@p39-sibiu.local
+          SEED_CURATOR_PASSWORD: CuratorE2ePassword!2026
+          SEED_ADMIN_EMAIL: admin.e2e@p39-sibiu.local
+          SEED_ADMIN_PASSWORD: AdminE2ePassword!2026
+        run: |
+          NODE_ENV=development \
+          PORT=3105 \
+          SESSION_SECRET="ci-smoke-session-secret-minimum-32-characters-long" \
+          CSRF_SECRET="ci-smoke-csrf-secret-minimum-32-characters-long-ok" \
+          SEED_ON_STARTUP=true \
+          node backend/dist/index.js &
+          APP_PID=$!
+          trap "kill $APP_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:3105/api/health >/dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+          ./scripts/smoke.sh http://127.0.0.1:3105
+
+  deploy:
+    name: Auto-Deploy to Ubuntu Azure VM
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository (for post-deploy smoke test)
+        uses: actions/checkout@v4
+
+      - name: Validate required Azure SSH deployment secrets
+        env:
+          AZURE_VM_HOST: ${{ secrets.AZURE_VM_HOST }}
+          AZURE_VM_USER: ${{ secrets.AZURE_VM_USER }}
+          AZURE_VM_SSH_KEY: ${{ secrets.AZURE_VM_SSH_KEY }}
+          DEPLOY_APP_DIR: ${{ secrets.DEPLOY_APP_DIR }}
+        run: |
+          for var in AZURE_VM_HOST AZURE_VM_USER AZURE_VM_SSH_KEY DEPLOY_APP_DIR; do
+            if [ -z "${!var}" ]; then
+              echo "::error::Missing required GitHub Actions secret: $var (see docs/DEPLOY.md)"
+              exit 1
+            fi
+          done
+
+      - name: Deploy via SSH to Azure VM (Docker Compose behind host caddy.service)
+        env:
+          AZURE_VM_HOST: ${{ secrets.AZURE_VM_HOST }}
+          AZURE_VM_USER: ${{ secrets.AZURE_VM_USER }}
+          AZURE_VM_PORT: ${{ secrets.AZURE_VM_PORT }}
+          AZURE_VM_SSH_KEY: ${{ secrets.AZURE_VM_SSH_KEY }}
+          DEPLOY_APP_DIR: ${{ secrets.DEPLOY_APP_DIR }}
+        run: |
+          SSH_PORT="${AZURE_VM_PORT:-22}"
+          install -m 600 -D /dev/null ~/.ssh/azure_deploy_key
+          printf '%s\n' "$AZURE_VM_SSH_KEY" > ~/.ssh/azure_deploy_key
+          ssh-keyscan -p "$SSH_PORT" -H "$AZURE_VM_HOST" >> ~/.ssh/known_hosts
+
+          ssh -i ~/.ssh/azure_deploy_key -p "$SSH_PORT" "${AZURE_VM_USER}@${AZURE_VM_HOST}" \
+            "set -euo pipefail
+             cd '${DEPLOY_APP_DIR}'
+             git fetch --all --prune
+             git checkout main
+             git pull --ff-only origin main
+             docker compose -f docker-compose.prod.yml up -d --build --remove-orphans
+             for i in \$(seq 1 30); do
+               if curl -fsS http://127.0.0.1:3000/api/health >/dev/null 2>&1; then
+                 break
+               fi
+               sleep 2
+             done
+             docker compose -f docker-compose.prod.yml exec -T app node backend/dist/seed-cli.js"
+
+      - name: Run live HTTPS smoke verification against deployed VM
+        if: ${{ secrets.LIVE_URL != '' }}
+        env:
+          LIVE_URL: ${{ secrets.LIVE_URL }}
+          SEED_VISITOR_EMAIL: ${{ secrets.SEED_VISITOR_EMAIL }}
+          SEED_VISITOR_PASSWORD: ${{ secrets.SEED_VISITOR_PASSWORD }}
+          SEED_SUBSCRIBER_EMAIL: ${{ secrets.SEED_SUBSCRIBER_EMAIL }}
+          SEED_SUBSCRIBER_PASSWORD: ${{ secrets.SEED_SUBSCRIBER_PASSWORD }}
+          SEED_CURATOR_EMAIL: ${{ secrets.SEED_CURATOR_EMAIL }}
+          SEED_CURATOR_PASSWORD: ${{ secrets.SEED_CURATOR_PASSWORD }}
+          SEED_ADMIN_EMAIL: ${{ secrets.SEED_ADMIN_EMAIL }}
+          SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
+        run: ./scripts/smoke.sh "$LIVE_URL"

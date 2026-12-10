@@ -5,17 +5,17 @@ designs:
   - id: DS-p39-001
     kind: foundation
     name: Semantic light and dark CSS custom property tokens
-    status: approved
+    status: implemented
     source: frontend/src/styles/tokens.css
   - id: DS-p39-002
     kind: screen
     name: Sign in and create account screen
-    status: approved
+    status: implemented
     mock: docs/design/mocks/DS-p39-002.html
     source: frontend/src/pages/AuthPage.tsx
   - id: DS-p39-003
     kind: screen
     name: Protected session and live-DB RBAC verification screen
-    status: approved
+    status: implemented
     mock: docs/design/mocks/DS-p39-003.html
     source: frontend/src/pages/ProtectedPage.tsx

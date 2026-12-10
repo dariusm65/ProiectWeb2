@@ -1,0 +1,16 @@
+# Reference Caddyfile matching /etc/caddy/Caddyfile for host-level caddy.service
+# on the Ubuntu Azure VM (p39-sibiu.duckdns.org -> 127.0.0.1:3000).
+
+{$DOMAIN:p39-sibiu.duckdns.org} {
+	encode zstd gzip
+
+	request_body {
+		max_size 15MB
+	}
+
+	reverse_proxy 127.0.0.1:3000 {
+		health_uri /api/health
+		health_interval 30s
+		health_timeout 5s
+	}
+}

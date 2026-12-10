@@ -1,0 +1,14 @@
+.git
+.github
+.claude/worktrees
+node_modules
+backend/dist
+frontend/dist
+coverage
+playwright-report
+test-results
+uploads
+.env
+.env.*
+!.env.example
+docs/design/screens/*.png
