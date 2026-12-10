@@ -1,6 +1,6 @@
 # Deployment & Operations Runbook — ProiectWeb2 (P39)
 
-This runbook documents local full-stack execution via Docker Compose and production deployment on the Ubuntu Azure VM (`p39-sibiu.duckdns.org`) behind the VM's host-level `caddy.service` (`D-007`).
+This runbook documents local full-stack execution via Docker Compose and production deployment on the Ubuntu Azure VM (`p39-sibiu.duckdns.org`) behind the VM's host-level `caddy.service` (`D-008`).
 
 ---
 

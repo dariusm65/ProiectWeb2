@@ -78,13 +78,13 @@ without new evidence. A rejected proposal is added there with the reason.
 
 ## 1. What this repo is
 P39 — Seismic Risk & Real-Time Earthquakes web application for Sibiu, Romania.
-It combines the official Sibiu assessed buildings dataset (geocoded and mapped) with real-time INFP seismic events, deduplicated aftershock email alerts, citizen felt intensity reporting, and offline-first PWA safety guides (`D-001`–`D-007`).
+It combines the official Sibiu assessed buildings dataset (geocoded and mapped) with real-time INFP seismic events, deduplicated aftershock email alerts, citizen felt intensity reporting, and offline-first PWA safety guides (`D-001`–`D-008`).
 
 ## 2. Stack and commands
 - **Backend:** Node.js 22 + TypeScript + Express REST API (Helmet CSP/HSTS, Zod validation, OpenAPI at `/api/docs`), `HttpOnly`/`Secure`/`SameSite` cookie sessions + CSRF + live-DB RBAC (`visitor`, `subscriber`, `curator`, `admin`) + persistent auth rate limiting (`D-001`, `D-002`, `C-001`).
 - **Database:** PostgreSQL 16 via `pg` (raw parameterized SQL only, no ORM, sequential startup SQL migrations, `unaccent` + `pg_trgm`) (`D-001`).
 - **Frontend & PWA:** React 19 + TypeScript + Vite SPA, Leaflet + OpenStreetMap raster tiles, `vite-plugin-pwa` offline safety guides (`D-001`, `D-006`).
-- **Testing & Infra:** Vitest + Supertest on real PostgreSQL 16 (simulated time for aftershock alert-grouping tests), Playwright (E2E, offline PWA, light/dark screenshots), Nodemailer (`Mailpit` local/CI, `Brevo` SMTP in production), Docker Compose locally and on Ubuntu Azure VM behind Caddy + DuckDNS (`D-003`, `D-005`, `D-007`).
+- **Testing & Infra:** Vitest + Supertest on real PostgreSQL 16 (simulated time for aftershock alert-grouping tests), Playwright (E2E, offline PWA, light/dark screenshots), Nodemailer (`Mailpit` local/CI, `Brevo` SMTP in production), Docker Compose locally and on Ubuntu Azure VM behind Caddy + DuckDNS (`D-003`, `D-005`, `D-008`).
 
 ```bash
 # Ledger lint
@@ -118,7 +118,7 @@ npm audit --omit=dev
 - Keep `.claude/skills/` and `.claude/agents/` tracked in git; keep `.claude/worktrees/` ignored.
 
 ## 5. Release
-- Default branch is `main`. GitHub Actions CI runs lint, `tsc --noEmit`, Vitest + Supertest on a Postgres 16 service container, `npm audit --omit=dev`, Playwright E2E, and `ledger-lint.py`, then auto-deploys merges on `main` to the Ubuntu Azure VM (Docker Compose + Caddy HTTPS + DuckDNS) (`D-003`, `D-007`).
+- Default branch is `main`. GitHub Actions CI runs lint, `tsc --noEmit`, Vitest + Supertest on a Postgres 16 service container, `npm audit --omit=dev`, Playwright E2E, and `ledger-lint.py`, then auto-deploys merges on `main` to the Ubuntu Azure VM (Docker Compose + Caddy HTTPS + DuckDNS) (`D-003`, `D-008`).
 - Never push, merge to a shared branch, tag, release, or deploy without the user's explicit go.
 
 ## 6. Definition of done
