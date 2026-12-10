@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DS-p39-003 · Protected session &amp; role verification — P39 Sibiu</title>
+    <style>
+      :root,
+      [data-theme='light'] {
+        --color-bg-canvas: #f8fafc;
+        --color-bg-surface: #ffffff;
+        --color-bg-subtle: #f1f5f9;
+        --color-text-primary: #0f172a;
+        --color-text-secondary: #334155;
+        --color-text-muted: #475569;
+        --color-border-default: #64748b;
+        --color-border-subtle: #cbd5e1;
+        --color-accent-primary: #1d4ed8;
+        --color-accent-hover: #1e40af;
+        --color-accent-on: #ffffff;
+        --color-focus-ring: #1d4ed8;
+        --color-status-ok-bg: #dcfce7;
+        --color-status-ok-fg: #166534;
+        --color-status-danger-bg: #fee2e2;
+        --color-status-danger-fg: #991b1b;
+        --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.12);
+      }
+      [data-theme='dark'] {
+        --color-bg-canvas: #0f172a;
+        --color-bg-surface: #1e293b;
+        --color-bg-subtle: #273549;
+        --color-text-primary: #f8fafc;
+        --color-text-secondary: #cbd5e1;
+        --color-text-muted: #94a3b8;
+        --color-border-default: #64748b;
+        --color-border-subtle: #334155;
+        --color-accent-primary: #60a5fa;
+        --color-accent-hover: #93c5fd;
+        --color-accent-on: #0f172a;
+        --color-focus-ring: #60a5fa;
+        --color-status-ok-bg: #14532d;
+        --color-status-ok-fg: #bbf7d0;
+        --color-status-danger-bg: #7f1d1d;
+        --color-status-danger-fg: #fecaca;
+        --shadow-card: 0 1px 3px rgba(2, 6, 23, 0.45);
+      }
+      :root {
+        --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        --text-xs: 0.75rem;
+        --text-sm: 0.875rem;
+        --text-base: 1rem;
+        --text-lg: 1.25rem;
+        --text-xl: 1.5rem;
+        --space-1: 0.25rem;
+        --space-2: 0.5rem;
+        --space-3: 0.75rem;
+        --space-4: 1rem;
+        --space-6: 1.5rem;
+        --space-8: 2rem;
+        --radius-md: 0.5rem;
+        --radius-lg: 0.75rem;
+        --radius-pill: 9999px;
+        --control-min-height: 2.75rem;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: var(--font-sans);
+        background: var(--color-bg-canvas);
+        color: var(--color-text-primary);
+      }
+      .topbar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--space-3);
+        padding: var(--space-4) var(--space-6);
+        border-bottom: 1px solid var(--color-border-subtle);
+        background: var(--color-bg-surface);
+      }
+      .actions {
+        display: flex;
+        gap: var(--space-2);
+      }
+      .shell {
+        max-width: 48rem;
+        margin: var(--space-8) auto;
+        padding: 0 var(--space-4);
+        display: grid;
+        gap: var(--space-6);
+      }
+      .card {
+        background: var(--color-bg-surface);
+        border: 1px solid var(--color-border-subtle);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-card);
+        padding: var(--space-6);
+      }
+      h1 {
+        margin: 0 0 var(--space-2);
+        font-size: var(--text-xl);
+      }
+      h2 {
+        margin: 0 0 var(--space-3);
+        font-size: var(--text-lg);
+      }
+      .badge {
+        display: inline-block;
+        padding: var(--space-1) var(--space-3);
+        border-radius: var(--radius-pill);
+        background: var(--color-status-ok-bg);
+        color: var(--color-status-ok-fg);
+        font-family: var(--font-mono);
+        font-size: var(--text-xs);
+        font-weight: 600;
+      }
+      .btn {
+        min-height: var(--control-min-height);
+        padding: var(--space-2) var(--space-4);
+        border-radius: var(--radius-md);
+        border: 1px solid var(--color-border-default);
+        background: var(--color-bg-subtle);
+        color: var(--color-text-primary);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+        gap: var(--space-3);
+      }
+      .probe {
+        padding: var(--space-3);
+        border-radius: var(--radius-md);
+        border: 1px solid var(--color-border-subtle);
+        background: var(--color-bg-subtle);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <strong>P39 Sibiu · Seismic risk &amp; seismic events</strong>
+      <div class="actions">
+        <button
+          type="button"
+          class="btn"
+          onclick="document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'"
+        >
+          Switch theme
+        </button>
+        <button type="button" class="btn">Sign out</button>
+      </div>
+    </header>
+    <main class="shell">
+      <section class="card">
+        <h1>Protected session &amp; role verification</h1>
+        <p>Signed in as <strong>curator.test@p39-sibiu.local</strong> · Live role: <span class="badge">curator</span></p>
+      </section>
+      <section class="card">
+        <h2>Live PostgreSQL RBAC checks</h2>
+        <div class="grid">
+          <div class="probe">
+            <strong>Visitor tier</strong>
+            <p>Allowed: 200 OK</p>
+            <button type="button" class="btn">Check visitor route</button>
+          </div>
+          <div class="probe">
+            <strong>Subscriber tier</strong>
+            <p>Allowed: 200 OK</p>
+            <button type="button" class="btn">Check subscriber route</button>
+          </div>
+          <div class="probe">
+            <strong>Curator tier</strong>
+            <p>Allowed: 200 OK</p>
+            <button type="button" class="btn">Check curator route</button>
+          </div>
+          <div class="probe">
+            <strong>Admin tier</strong>
+            <p>Denied: 403 Forbidden</p>
+            <button type="button" class="btn">Check admin route</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

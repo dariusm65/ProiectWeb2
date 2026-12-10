@@ -1,4 +1,21 @@
 # docs/design/registry.yaml — every screen and shared component, by DS- ID.
 # Plans, commits, mocks and board files use the ID (tickets don't). kind: foundation | component | screen
 # status: draft (mock drawn) | approved (confirmed on the board) | implemented | deprecated (never delete an entry)
-designs: []
+designs:
+  - id: DS-p39-001
+    kind: foundation
+    name: Semantic light and dark CSS custom property tokens
+    status: approved
+    source: frontend/src/styles/tokens.css
+  - id: DS-p39-002
+    kind: screen
+    name: Sign in and create account screen
+    status: approved
+    mock: docs/design/mocks/DS-p39-002.html
+    source: frontend/src/pages/AuthPage.tsx
+  - id: DS-p39-003
+    kind: screen
+    name: Protected session and live-DB RBAC verification screen
+    status: approved
+    mock: docs/design/mocks/DS-p39-003.html
+    source: frontend/src/pages/ProtectedPage.tsx

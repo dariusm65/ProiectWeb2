@@ -21,7 +21,7 @@
 
 ### C-001 · P39 HTTP REST API & OpenAPI (`/api/*`, `/api/docs`)
 - **Status:** approved
-- **Confirmed:** 2026-12-10
+- **Confirmed:** 2026-12-11
 - **Interface:** JSON HTTP endpoints served by Express under `/api/*`, validated with Zod schemas and documented via OpenAPI 3 / Swagger UI at `/api/docs`. Authenticated state uses `HttpOnly`, `Secure` (production/HTTPS), `SameSite` cookies, a CSRF token check on mutating requests, live-PostgreSQL RBAC (`visitor`, `subscriber`, `curator`, `admin`), and persistent rate limiting on auth routes.
 - **Evidence:** `D-001`, `D-002` (`docs/agents/DECISIONS.md`).
 
@@ -32,24 +32,24 @@ None — single-repository application (`D-001`).
 
 ### C-002 · Official Sibiu Assessed Buildings Dataset (Primăria Municipiului Sibiu / MDLPA)
 - **Status:** approved
-- **Confirmed:** 2026-12-10
+- **Confirmed:** 2026-12-11
 - **Interface:** Public municipal/national PDF or tabular registry providing Sibiu assessed building records (street address, seismic risk class, technical assessment year, consolidation status, building details), pinned in `DATA.md` with provenance URL, download date, license, and SHA-256 hash.
 - **Evidence:** `D-004` (`docs/agents/DECISIONS.md`).
 
 ### C-003 · INFP Public Seismic Event Data Feed
 - **Status:** approved
-- **Confirmed:** 2026-12-10
+- **Confirmed:** 2026-12-11
 - **Interface:** Public INFP data feed polled continuously for seismic events (unique event ID, UTC timestamp, epicenter latitude/longitude, focal depth in km, magnitude, region), ingested idempotently by event ID and regression-tested against local fixtures.
 - **Evidence:** `D-005` (`docs/agents/DECISIONS.md`).
 
 ### C-004 · OpenStreetMap Nominatim Geocoding & Raster Tiles
 - **Status:** approved
-- **Confirmed:** 2026-12-10
+- **Confirmed:** 2026-12-11
 - **Interface:** Nominatim HTTP geocoding API queried at `<= 1 req/s` with a custom identifying `User-Agent`, bounded to Sibiu and cached in PostgreSQL `geocode_cache`; plus OpenStreetMap raster map tiles rendered in Leaflet with mandatory `© OpenStreetMap contributors` attribution.
 - **Evidence:** `D-004`, `D-006` (`docs/agents/DECISIONS.md`).
 
 ### C-005 · SMTP Email Transport (Mailpit Local/CI · Brevo Production)
 - **Status:** approved
-- **Confirmed:** 2026-12-10
+- **Confirmed:** 2026-12-11
 - **Interface:** Standard SMTP transport invoked via Nodemailer for subscriber email verification and seismic event alert notifications — routed to `Mailpit` in local Docker Compose and CI, and to authenticated `Brevo` SMTP in production via environment variables (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`).
 - **Evidence:** `D-005`, `D-007` (`docs/agents/DECISIONS.md`).

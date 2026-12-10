@@ -98,31 +98,72 @@ them; a ticket with UI has a design subtask instead (team addon).
 ## Source
 - Design board: none — repo-only HTML mocks in `docs/design/mocks/` and Playwright light/dark screenshots in `docs/design/screens/` (`D-006`, `Q-007`)
 - Figma: none (`D-006`, `Q-007`)
-- Token source in code: CSS custom properties in the React + Vite SPA (`D-001`, `D-006`), to be populated below via a UI foundation PROPOSAL before building screens
+- Token source in code: CSS custom properties in `frontend/src/styles/tokens.css` (`DS-p39-001`, `D-001`, `D-006`)
 
 ## Tokens
-
-> Semantic light/dark design tokens are not defined yet (`D-006`). Populate these tables via a PROPOSAL when defining the initial design foundation (`DS-p39-*`).
 
 ### Color
 | Token | Light | Dark | Use |
 |---|---|---|---|
+| `--color-bg-canvas` | `#F8FAFC` | `#0F172A` | Page background |
+| `--color-bg-surface` | `#FFFFFF` | `#1E293B` | Cards, forms, panels |
+| `--color-bg-subtle` | `#F1F5F9` | `#273549` | Secondary containers, role badges |
+| `--color-text-primary` | `#0F172A` | `#F8FAFC` | Body & heading text (> 15:1 contrast) |
+| `--color-text-secondary` | `#334155` | `#CBD5E1` | Supporting copy & form labels (> 7:1 contrast) |
+| `--color-text-muted` | `#475569` | `#94A3B8` | Helper text (>= 4.6:1 contrast) |
+| `--color-border-default` | `#64748B` | `#64748B` | Input & interactive control borders (>= 3.1:1 against surface) |
+| `--color-border-subtle` | `#CBD5E1` | `#334155` | Structural dividers & card borders |
+| `--color-accent-primary` | `#1D4ED8` | `#60A5FA` | Primary action buttons & links |
+| `--color-accent-hover` | `#1E40AF` | `#93C5FD` | Primary action hover state |
+| `--color-accent-on` | `#FFFFFF` | `#0F172A` | Text on primary action button (>= 6.7:1 contrast) |
+| `--color-focus-ring` | `#1D4ED8` | `#60A5FA` | 2px solid keyboard `:focus-visible` ring (>= 4.5:1) |
+| `--color-status-ok-bg` | `#DCFCE7` | `#14532D` | Verified / authorized status surface |
+| `--color-status-ok-fg` | `#166534` | `#BBF7D0` | Verified / authorized text & icon (>= 5.1:1) |
+| `--color-status-warn-bg` | `#FEF3C7` | `#78350F` | Warning / throttled status surface |
+| `--color-status-warn-fg` | `#92400E` | `#FDE68A` | Warning / throttled text & icon (>= 5.2:1) |
+| `--color-status-danger-bg` | `#FEE2E2` | `#7F1D1D` | Error / denied / `RsI` status surface |
+| `--color-status-danger-fg` | `#991B1B` | `#FECACA` | Error / denied text & icon (>= 5.8:1) |
 
 ### Typography
 | Token | Family | Size / line height | Weight | Use |
 |---|---|---|---|---|
+| `--font-sans` | `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif` | — | 400 / 500 / 600 / 700 | Primary UI typeface |
+| `--font-mono` | `ui-monospace, SFMono-Regular, Menlo, Consolas, monospace` | — | 400 / 600 | Technical codes, HTTP status, roles |
+| `--text-xs` | `var(--font-sans)` | `0.75rem / 1.125rem` | 500 / 600 | Metadata & role badges |
+| `--text-sm` | `var(--font-sans)` | `0.875rem / 1.25rem` | 400 / 500 | Secondary copy & helper messages |
+| `--text-base` | `var(--font-sans)` | `1rem / 1.5rem` | 400 / 500 | Body text, form inputs, buttons |
+| `--text-lg` | `var(--font-sans)` | `1.25rem / 1.75rem` | 600 | Card & section subheadings |
+| `--text-xl` | `var(--font-sans)` | `1.5rem / 2rem` | 700 | Single primary screen heading |
 
 ### Spacing
 | Token | Value |
 |---|---|
+| `--space-1` | `0.25rem` (`4px`) |
+| `--space-2` | `0.5rem` (`8px`) |
+| `--space-3` | `0.75rem` (`12px`) |
+| `--space-4` | `1rem` (`16px`) |
+| `--space-6` | `1.5rem` (`24px`) |
+| `--space-8` | `2rem` (`32px`) |
+| `--space-12` | `3rem` (`48px`) |
 
 ### Radius, shadow, motion
 | Token | Value | Use |
 |---|---|---|
+| `--radius-sm` | `0.25rem` | Inline badges & code chips |
+| `--radius-md` | `0.5rem` | Inputs, buttons, alert banners |
+| `--radius-lg` | `0.75rem` | Primary content cards |
+| `--radius-pill` | `9999px` | Pill badges |
+| `--shadow-card` | `0 1px 3px rgba(15, 23, 42, 0.12)` | Surface card elevation |
+| `--duration-fast` | `120ms` (`0ms` with `prefers-reduced-motion: reduce`) | Hover/focus state transitions |
+| `--duration-normal` | `200ms` (`0ms` with `prefers-reduced-motion: reduce`) | Panel/banner transitions |
+| `--control-min-height` | `2.75rem` (`44px`) | Minimum interactive touch hit target |
 
 ### Breakpoints / window sizes
 | Name | Min | Max |
 |---|---|---|
+| `mobile` | `360px` | `767px` |
+| `tablet` | `768px` | `1023px` |
+| `desktop` | `1024px` | `1440px+` |
 
 ## Hard-coded values found (to migrate)
 | path:line | Value | Should be |

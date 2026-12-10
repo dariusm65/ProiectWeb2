@@ -3,3 +3,23 @@
 !.claude/skills/
 !.claude/agents/
 .claude/worktrees/
+
+# Node & TypeScript build outputs
+node_modules/
+dist/
+backend/dist/
+frontend/dist/
+*.tsbuildinfo
+
+# Environment & secrets (never commit secrets)
+.env
+.env.*
+!.env.example
+
+# Runtime & test artifacts
+uploads/
+coverage/
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/

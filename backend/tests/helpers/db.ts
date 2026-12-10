@@ -1,0 +1,51 @@
+import pg from 'pg';
+import type { AppConfig } from '../../src/config.js';
+
+export const TEST_DATABASE_URL =
+  process.env.TEST_DATABASE_URL ??
+  process.env.DATABASE_URL ??
+  'postgresql://postgres:postgres@127.0.0.1:5432/p39_test';
+
+export function makeTestConfig(overrides: Partial<AppConfig> = {}): AppConfig {
+  return {
+    nodeEnv: 'test',
+    port: 0,
+    databaseUrl: TEST_DATABASE_URL,
+    sessionSecret: 'test-only-session-secret-minimum-32-characters-long',
+    csrfSecret: 'test-only-csrf-secret-minimum-32-characters-long-ok',
+    cookieSecure: false,
+    authRateLimitMax: 5,
+    authRateLimitWindowMs: 60_000,
+    smtp: {
+      host: '127.0.0.1',
+      port: 1025,
+      from: 'test@p39-sibiu.local'
+    },
+    uploadsDir: '/tmp/p39-test-uploads',
+    seedOnStartup: false,
+    ...overrides
+  };
+}
+
+export function createTestPool(): pg.Pool {
+  return new pg.Pool({
+    connectionString: TEST_DATABASE_URL,
+    max: 5
+  });
+}
+
+export async function resetMutableTables(pool: pg.Pool): Promise<void> {
+  await pool.query(`
+    TRUNCATE TABLE
+      felt_reports,
+      alert_deliveries,
+      alert_subscriptions,
+      earthquakes,
+      buildings,
+      geocode_cache,
+      auth_rate_limits,
+      sessions,
+      users
+    RESTART IDENTITY CASCADE
+  `);
+}

@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DS-p39-002 · Sign in &amp; create account — P39 Sibiu</title>
+    <style>
+      :root,
+      [data-theme='light'] {
+        --color-bg-canvas: #f8fafc;
+        --color-bg-surface: #ffffff;
+        --color-bg-subtle: #f1f5f9;
+        --color-text-primary: #0f172a;
+        --color-text-secondary: #334155;
+        --color-text-muted: #475569;
+        --color-border-default: #64748b;
+        --color-border-subtle: #cbd5e1;
+        --color-accent-primary: #1d4ed8;
+        --color-accent-hover: #1e40af;
+        --color-accent-on: #ffffff;
+        --color-focus-ring: #1d4ed8;
+        --color-status-ok-bg: #dcfce7;
+        --color-status-ok-fg: #166534;
+        --color-status-warn-bg: #fef3c7;
+        --color-status-warn-fg: #92400e;
+        --color-status-danger-bg: #fee2e2;
+        --color-status-danger-fg: #991b1b;
+        --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.12);
+      }
+      [data-theme='dark'] {
+        --color-bg-canvas: #0f172a;
+        --color-bg-surface: #1e293b;
+        --color-bg-subtle: #273549;
+        --color-text-primary: #f8fafc;
+        --color-text-secondary: #cbd5e1;
+        --color-text-muted: #94a3b8;
+        --color-border-default: #64748b;
+        --color-border-subtle: #334155;
+        --color-accent-primary: #60a5fa;
+        --color-accent-hover: #93c5fd;
+        --color-accent-on: #0f172a;
+        --color-focus-ring: #60a5fa;
+        --color-status-ok-bg: #14532d;
+        --color-status-ok-fg: #bbf7d0;
+        --color-status-warn-bg: #78350f;
+        --color-status-warn-fg: #fde68a;
+        --color-status-danger-bg: #7f1d1d;
+        --color-status-danger-fg: #fecaca;
+        --shadow-card: 0 1px 3px rgba(2, 6, 23, 0.45);
+      }
+      :root {
+        --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        --text-xs: 0.75rem;
+        --leading-xs: 1.125rem;
+        --text-sm: 0.875rem;
+        --leading-sm: 1.25rem;
+        --text-base: 1rem;
+        --leading-base: 1.5rem;
+        --text-lg: 1.25rem;
+        --leading-lg: 1.75rem;
+        --text-xl: 1.5rem;
+        --leading-xl: 2rem;
+        --space-1: 0.25rem;
+        --space-2: 0.5rem;
+        --space-3: 0.75rem;
+        --space-4: 1rem;
+        --space-6: 1.5rem;
+        --space-8: 2rem;
+        --space-12: 3rem;
+        --radius-sm: 0.25rem;
+        --radius-md: 0.5rem;
+        --radius-lg: 0.75rem;
+        --radius-pill: 9999px;
+        --duration-fast: 120ms;
+        --duration-normal: 200ms;
+        --control-min-height: 2.75rem;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        :root {
+          --duration-fast: 0ms;
+          --duration-normal: 0ms;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: var(--font-sans);
+        font-size: var(--text-base);
+        line-height: var(--leading-base);
+        background: var(--color-bg-canvas);
+        color: var(--color-text-primary);
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--space-4);
+        padding: var(--space-4) var(--space-6);
+        border-bottom: 1px solid var(--color-border-subtle);
+        background: var(--color-bg-surface);
+      }
+      .brand {
+        font-weight: 700;
+        color: var(--color-text-primary);
+      }
+      .shell {
+        max-width: 28rem;
+        margin: var(--space-8) auto;
+        padding: 0 var(--space-4);
+      }
+      .card {
+        background: var(--color-bg-surface);
+        border: 1px solid var(--color-border-subtle);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-card);
+        padding: var(--space-6);
+      }
+      h1 {
+        margin: 0 0 var(--space-2);
+        font-size: var(--text-xl);
+        line-height: var(--leading-xl);
+      }
+      .subtitle {
+        margin: 0 0 var(--space-6);
+        font-size: var(--text-sm);
+        line-height: var(--leading-sm);
+        color: var(--color-text-secondary);
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+        margin-bottom: var(--space-4);
+      }
+      label {
+        font-size: var(--text-sm);
+        font-weight: 500;
+        color: var(--color-text-secondary);
+      }
+      input {
+        min-height: var(--control-min-height);
+        padding: var(--space-2) var(--space-3);
+        border: 1px solid var(--color-border-default);
+        border-radius: var(--radius-md);
+        background: var(--color-bg-surface);
+        color: var(--color-text-primary);
+        font: inherit;
+      }
+      input:focus-visible,
+      button:focus-visible,
+      a:focus-visible {
+        outline: 2px solid var(--color-focus-ring);
+        outline-offset: 2px;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: var(--control-min-height);
+        padding: var(--space-2) var(--space-4);
+        border-radius: var(--radius-md);
+        border: 1px solid transparent;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color var(--duration-fast);
+      }
+      .btn-primary {
+        width: 100%;
+        background: var(--color-accent-primary);
+        color: var(--color-accent-on);
+      }
+      .btn-secondary {
+        background: var(--color-bg-subtle);
+        color: var(--color-text-primary);
+        border-color: var(--color-border-default);
+      }
+      .alert-error {
+        margin-bottom: var(--space-4);
+        padding: var(--space-3);
+        border-radius: var(--radius-md);
+        background: var(--color-status-danger-bg);
+        color: var(--color-status-danger-fg);
+        font-size: var(--text-sm);
+      }
+      .switch-mode {
+        margin-top: var(--space-6);
+        font-size: var(--text-sm);
+        color: var(--color-text-secondary);
+        text-align: center;
+      }
+      .switch-mode a {
+        color: var(--color-accent-primary);
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <span class="brand">P39 Sibiu · Seismic risk &amp; seismic events</span>
+      <button
+        type="button"
+        class="btn btn-secondary"
+        onclick="document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'"
+      >
+        Switch theme
+      </button>
+    </header>
+    <main class="shell">
+      <section class="card" aria-labelledby="auth-heading">
+        <h1 id="auth-heading">Sign in to your account</h1>
+        <p class="subtitle">
+          Access Sibiu seismic event alert subscriptions, assessed building geocoding review, and role tools.
+        </p>
+        <div class="alert-error" role="alert" hidden>
+          <strong>Sign-in failed:</strong> Check your email address and password, then try again.
+        </div>
+        <form>
+          <div class="field">
+            <label for="email">Email address</label>
+            <input id="email" type="email" autocomplete="email" placeholder="name@example.com" required />
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input id="password" type="password" autocomplete="current-password" required />
+          </div>
+          <button type="submit" class="btn btn-primary">Sign in</button>
+        </form>
+        <p class="switch-mode">
+          Need an account? <a href="#register">Create an account</a>
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

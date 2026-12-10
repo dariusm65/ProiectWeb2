@@ -1,0 +1,33 @@
+{
+  "name": "proiectweb2-p39",
+  "version": "0.1.0",
+  "private": true,
+  "description": "P39 — Seismic risk & real-time seismic events web application for Sibiu, Romania",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace=frontend && npm run build --workspace=backend",
+    "dev:backend": "npm run dev --workspace=backend",
+    "dev:frontend": "npm run dev --workspace=frontend",
+    "lint": "eslint .",
+    "typecheck": "npm run typecheck --workspace=backend && npm run typecheck --workspace=frontend && tsc -p tsconfig.e2e.json --noEmit",
+    "test": "npm run test --workspace=backend",
+    "test:e2e": "playwright test",
+    "screenshots": "tsx e2e/screenshots.ts",
+    "seed": "npm run seed --workspace=backend"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.21.0",
+    "@playwright/test": "^1.51.0",
+    "eslint": "^9.21.0",
+    "globals": "^16.0.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.25.0"
+  }
+}
