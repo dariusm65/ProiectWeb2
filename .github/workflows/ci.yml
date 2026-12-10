@@ -137,7 +137,8 @@ jobs:
           DEPLOY_APP_DIR: ${{ secrets.DEPLOY_APP_DIR }}
         run: |
           SSH_PORT="${AZURE_VM_PORT:-22}"
-          install -m 600 -D /dev/null ~/.ssh/azure_deploy_key
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          install -m 600 /dev/null ~/.ssh/azure_deploy_key
           printf '%s\n' "$AZURE_VM_SSH_KEY" > ~/.ssh/azure_deploy_key
           ssh-keyscan -p "$SSH_PORT" -H "$AZURE_VM_HOST" >> ~/.ssh/known_hosts
 
@@ -157,7 +158,6 @@ jobs:
              docker compose -f docker-compose.prod.yml exec -T app node backend/dist/seed-cli.js"
 
       - name: Run live HTTPS smoke verification against deployed VM
-        if: ${{ secrets.LIVE_URL != '' }}
         env:
           LIVE_URL: ${{ secrets.LIVE_URL }}
           SEED_VISITOR_EMAIL: ${{ secrets.SEED_VISITOR_EMAIL }}
@@ -168,4 +168,9 @@ jobs:
           SEED_CURATOR_PASSWORD: ${{ secrets.SEED_CURATOR_PASSWORD }}
           SEED_ADMIN_EMAIL: ${{ secrets.SEED_ADMIN_EMAIL }}
           SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
-        run: ./scripts/smoke.sh "$LIVE_URL"
+        run: |
+          if [ -z "$LIVE_URL" ]; then
+            echo "LIVE_URL secret is not configured; skipping remote HTTPS smoke check."
+            exit 0
+          fi
+          ./scripts/smoke.sh "$LIVE_URL"
