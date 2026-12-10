@@ -96,13 +96,13 @@ them; a ticket with UI has a design subtask instead (team addon).
 <!-- graffino-agentic:end -->
 
 ## Source
-- Design board: none yet (`Q-007`) (published from `mocks/`, never pulled)
-- Figma: none (`Q-007`) (regenerated on request)
-- Token source in code: none yet — empty repository (`Q-001`, `Q-004`)
+- Design board: none — repo-only HTML mocks in `docs/design/mocks/` and Playwright light/dark screenshots in `docs/design/screens/` (`D-006`, `Q-007`)
+- Figma: none (`D-006`, `Q-007`)
+- Token source in code: CSS custom properties in the React + Vite SPA (`D-001`, `D-006`), to be populated below via a UI foundation PROPOSAL before building screens
 
 ## Tokens
 
-> No CSS or theme files exist in the repository yet (`Q-004`). Populate these tables via a PROPOSAL when defining the initial design foundation (`DS-p39-*`).
+> Semantic light/dark design tokens are not defined yet (`D-006`). Populate these tables via a PROPOSAL when defining the initial design foundation (`DS-p39-*`).
 
 ### Color
 | Token | Light | Dark | Use |

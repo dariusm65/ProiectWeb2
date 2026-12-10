@@ -78,38 +78,53 @@ without new evidence. A rejected proposal is added there with the reason.
 
 ## 1. What this repo is
 P39 — Seismic Risk & Real-Time Earthquakes web application for Sibiu, Romania.
-It helps citizens and local stakeholders explore Sibiu seismic risk data and monitor real-time earthquakes.
-This is a brand-new repository; runtime and deployment targets are open (Q-001, Q-006).
+It combines the official Sibiu assessed buildings dataset (geocoded and mapped) with real-time INFP seismic events, deduplicated aftershock email alerts, citizen felt intensity reporting, and offline-first PWA safety guides (`D-001`–`D-007`).
 
 ## 2. Stack and commands
-Stack not initialized yet — empty repository (blocked on Q-001, Q-002, Q-005).
+- **Backend:** Node.js 22 + TypeScript + Express REST API (Helmet CSP/HSTS, Zod validation, OpenAPI at `/api/docs`), `HttpOnly`/`Secure`/`SameSite` cookie sessions + CSRF + live-DB RBAC (`visitor`, `subscriber`, `curator`, `admin`) + persistent auth rate limiting (`D-001`, `D-002`, `C-001`).
+- **Database:** PostgreSQL 16 via `pg` (raw parameterized SQL only, no ORM, sequential startup SQL migrations, `unaccent` + `pg_trgm`) (`D-001`).
+- **Frontend & PWA:** React 19 + TypeScript + Vite SPA, Leaflet + OpenStreetMap raster tiles, `vite-plugin-pwa` offline safety guides (`D-001`, `D-006`).
+- **Testing & Infra:** Vitest + Supertest on real PostgreSQL 16 (simulated time for aftershock alert-grouping tests), Playwright (E2E, offline PWA, light/dark screenshots), Nodemailer (`Mailpit` local/CI, `Brevo` SMTP in production), Docker Compose locally and on Ubuntu Azure VM behind Caddy + DuckDNS (`D-003`, `D-005`, `D-007`).
 
 ```bash
-# Ledger lint (verified during setup)
+# Ledger lint
 python3 docs/agents/tools/ledger-lint.py
 
-# Install, build, run, test, lint/type-check: not run: no application stack initialized yet (Q-001, Q-002)
-# Screenshot (light/dark): not run: no UI runtime or screenshot tool configured yet (Q-005)
+# Local full-stack environment (PostgreSQL 16 + Mailpit + Express API + built React SPA)
+docker compose up --build
+
+# Application commands (active once workspace scaffolding lands via /plan + /build)
+npm ci
+npm run lint
+npm run typecheck          # tsc --noEmit
+npm test                   # Vitest + Supertest against real PostgreSQL 16
+npm run test:e2e           # Playwright E2E + offline PWA checks
+npm run screenshots        # Playwright light/dark UI screenshots -> docs/design/screens/
+npm audit --omit=dev
 ```
 
 ## 3. Layout
+- `docs/brief.md`, `docs/REQUIREMENTS.md` — project brief and requirements traceability matrix (`HUMAN-*`, `MUST-*`, `TECH-*`, `TWIST-*`, `DOD-*`).
 - `docs/agents/` — decisions, patterns, contracts, open questions, architecture, and ledger lint tool.
 - `docs/design/` — UI guardrails (`DESIGN.md`), screen/component registry (`registry.yaml`), `mocks/`, and `screens/`.
 - `.claude/` — repo-tracked `/plan` and `/build` skills plus `planner` and `builder` agents.
-- Application source and test directories will be added after Q-001 and Q-002 are answered.
+- Application directories (Express API, SQL migrations, background INFP worker, React + Vite SPA, Vitest/Playwright suites, `docker-compose.yml`, `DATA.md`, `FIELD.md`) are added through `/plan` and `/build`.
 
 ## 4. Rules for this repo
 - Use domain terms strictly as defined in `CONTEXT.md`.
-- Do not scaffold framework files or hard-code external feeds until Q-001 through Q-004 are answered.
+- Query PostgreSQL exclusively through `pg` with parameterized SQL and sequential SQL migrations — never introduce an ORM (`D-001`).
+- Never embed fallback secrets in code; fail fast on startup in production if required secrets are missing (`D-001`).
+- Respect Nominatim usage rules (`<= 1 req/s`, custom `User-Agent`, PostgreSQL `geocode_cache`, Sibiu bounding box) and never show an assessed building on the map below `0.85` confidence without human `curator`/`admin` confirmation (`D-004`, `C-004`).
 - Keep `.claude/skills/` and `.claude/agents/` tracked in git; keep `.claude/worktrees/` ignored.
 
 ## 5. Release
-- Default branch is `main` (no remote or release pipeline configured yet; see Q-006).
+- Default branch is `main`. GitHub Actions CI runs lint, `tsc --noEmit`, Vitest + Supertest on a Postgres 16 service container, `npm audit --omit=dev`, Playwright E2E, and `ledger-lint.py`, then auto-deploys merges on `main` to the Ubuntu Azure VM (Docker Compose + Caddy HTTPS + DuckDNS) (`D-003`, `D-007`).
 - Never push, merge to a shared branch, tag, release, or deploy without the user's explicit go.
 
 ## 6. Definition of done
 - `python3 docs/agents/tools/ledger-lint.py` passes.
-- Automated test command passes (once defined in Q-002).
-- Build, lint, and type-check commands pass (once defined in Q-001).
-- Screenshots of every changed screen, light and dark, compared with `docs/design/DESIGN.md` (once Q-005 is answered).
-- New practices recorded as candidate patterns; open points recorded as Q- entries.
+- Lint (`npm run lint`) and TypeScript type-check (`tsc --noEmit`) pass (`D-003`).
+- Automated tests (`npm test` on real PostgreSQL 16, including simulated-time tests where applicable, and `npm run test:e2e`) pass (`D-003`).
+- `npm audit --omit=dev` passes without unapproved vulnerabilities (`D-003`).
+- Playwright light and dark screenshots of every changed screen are saved under `docs/design/screens/` and compared with `docs/design/DESIGN.md` (`D-003`, `D-006`).
+- `docs/REQUIREMENTS.md` rows stay `TODO`/`PARTIAL` unless backed by real code and a passing test; new practices recorded as candidate patterns; open points recorded as `Q-` entries.

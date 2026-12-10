@@ -6,42 +6,70 @@
 <!-- graffino-agentic:end -->
 
 ## Overview
-P39 is a visual web application for exploring seismic risk in Sibiu, Romania, and tracking real-time seismic events.
-The repository is newly initialized and contains only agentic working rules and design guardrails.
-Runtime architecture, data ingestion, and map rendering choices are open (Q-001, Q-003, Q-004, Q-006).
+P39 is a web application for exploring Sibiu assessed buildings by seismic risk class, monitoring real-time INFP seismic events, dispatching deduplicated aftershock email alerts, collecting citizen felt intensity reports, and serving offline emergency safety guidance (`D-001`–`D-007`).
+Architecture decisions and external contracts are approved; application code will be scaffolded via `/plan` and `/build`.
 
 ```text
-[External Seismic & Risk Data Feeds (Q-003)]
-                    │
-                    ▼
-     [P39 Application Runtime (Q-001)]
-                    │
-                    ▼
-   [Web UI: Sibiu Map & Live Events (Q-004)]
+[Sibiu Dataset (C-002)]   [INFP Data Feed (C-003)]   [Nominatim & OSM Tiles (C-004)]
+           │                         │                              │
+           ▼                         ▼                              │
+   ┌────────────────────────────────────────────────────────┐       │
+   │  Node.js 22 + Express REST API & INFP Worker (D-001)   │◄──────┤
+   │  Helmet · Zod · OpenAPI (/api/docs) · Cookie+CSRF RBAC │       │
+   └───────────────┬──────────────────────────┬─────────────┘       │
+                   │ pg (raw SQL, migrations) │ Nodemailer (C-005)  │
+                   ▼                          ▼                     │
+     [PostgreSQL 16: unaccent,         [Mailpit (dev/CI) /          │
+      pg_trgm, geocode_cache]           Brevo SMTP (prod)]          │
+                   ▲                                                │
+                   │ HTTP JSON + cookies (C-001)                    │
+   ┌───────────────┴────────────────────────────────────────┐       │
+   │  React 19 + Vite SPA + Leaflet + Offline PWA (D-006)   │◄──────┘
+   │  Precached safety guides ("Ce fac înainte / acum")     │
+   └────────────────────────────────────────────────────────┘
 ```
 
 ## Parts
 | Part | Path | Responsibility | Talks to |
 |---|---|---|---|
-| Agent ledger & lint | `docs/agents/` | Stores decisions, patterns, contracts, open questions, and lint checks | Local contributors & AI agents |
-| Design system | `docs/design/` | Holds design tokens, screen registry, HTML mocks, and light/dark screenshots | UI planning & build workflow |
+| Agent ledger & lint | `docs/agents/` | Decisions (`D-*`), patterns, contracts (`C-*`), open questions (`Q-*`), and `ledger-lint.py` | Contributors & AI agents |
+| Design system | `docs/design/` | Semantic light/dark tokens, `registry.yaml`, HTML `mocks/`, and Playwright `screens/` (`D-006`) | UI planning & Playwright checks |
+| Requirements & field docs | `docs/brief.md`, `docs/REQUIREMENTS.md`, `DATA.md`, `FIELD.md` | Traceability matrix, Sibiu dataset provenance/hash, INFP fixtures, and Sibiu field survey | Import pipeline & verification |
+| Express API & workers _(planned)_ | Application backend (`D-001`, `D-002`, `D-004`, `D-005`) | `/api/*` + `/api/docs`, startup SQL migrations, live-DB RBAC, Nominatim geocoder, INFP polling & alert grouping | PostgreSQL 16, Nominatim, INFP feed, SMTP |
+| React + Vite SPA _(planned)_ | Application frontend (`D-001`, `D-006`) | Leaflet maps, "strada mea" search, felt intensity reporting, statistics, role UIs, offline PWA safety guides | Express API (`C-001`), OSM raster tiles (`C-004`) |
+| Test & CI suite _(planned)_ | Vitest/Supertest, Playwright, `.github/workflows/` (`D-003`, `D-007`) | Real-Postgres API tests, simulated-time aftershock tests, E2E/offline PWA/screenshot tests, CI & Azure deploy | PostgreSQL 16, Mailpit, built SPA/API |
 
 ## Data flow
-1. Application data flows are not implemented yet (blocked on Q-001 and Q-003).
+1. **Assessed building import & geocoding (`D-004`, `C-002`, `C-004`):** Import pipeline normalizes and deduplicates official Sibiu addresses, checks `geocode_cache` and prior human decisions, queries Nominatim at `<= 1 req/s` within the Sibiu bounding box, and gates public map visibility at `>= 0.85` confidence or human `curator`/`admin` approval.
+2. **Seismic event ingestion & alert grouping (`D-005`, `C-003`, `C-005`):** Background worker polls the INFP data feed idempotently by seismic event ID, stores magnitude, focal depth, epicenter, timestamp, and distance to Sibiu (`45.7983, 24.1256`), and evaluates the 6-hour / 50 km aftershock grouping window (`magnitude >= 5.0` in Romania OR felt in Sibiu; `>= +0.5` escalation) before sending email alerts via Nodemailer.
+3. **Citizen & role workflows (`D-001`, `D-002`, `C-001`):** Visitors browse maps, search addresses via `unaccent` + `pg_trgm`, read offline-precached safety guides, and submit "am simțit" felt intensity reports; subscribers manage alert subscriptions; curators review `< 0.85` geocodes and upload field photos; admins manage imports, roles, and configuration.
 
 ## State and storage
 | What | Where | Owner | Notes |
 |---|---|---|---|
-| Knowledge ledger | `docs/agents/*.md` | Repository | Validated by `docs/agents/tools/ledger-lint.py` |
-| UI design registry | `docs/design/registry.yaml` | Repository | Tracks `DS-p39-*` screens and components |
+| Knowledge ledger & requirements | `docs/agents/*.md`, `docs/REQUIREMENTS.md` | Repository | Validated by `docs/agents/tools/ledger-lint.py` |
+| UI design registry & screenshots | `docs/design/` | Repository | Repo-only HTML mocks and Playwright light/dark PNGs (`D-006`) |
+| Relational data & caches | PostgreSQL 16 persistent volume | Express API / migrations | Raw SQL via `pg`, `unaccent`, `pg_trgm`, `geocode_cache`, sessions, rate limits, events, alerts (`D-001`–`D-005`) |
+| Field & building photos | Persistent uploads Docker volume | Express API (`curator`/`admin`) | Mounted into API container in local and Azure Docker Compose (`D-007`) |
+| Offline safety guides | Browser Cache Storage / Service Worker | `vite-plugin-pwa` | Precaches "Ce fac înainte" and "Ce fac acum" (`D-006`) |
 
 ## Configuration
 | Name | Where set | Used by | Notes |
 |---|---|---|---|
 <!-- names only, never values -->
+| `NODE_ENV`, `PORT` | Environment / Docker Compose | Express API | Production fails fast on missing secrets (`D-001`) |
+| `DATABASE_URL` | Environment / Docker Compose / CI | Express API & tests | PostgreSQL 16 connection URI (`D-001`, `D-003`) |
+| `SESSION_SECRET`, `CSRF_SECRET` | Environment (required, no fallback) | Auth & CSRF middleware | Cookie signing and CSRF verification (`D-001`, `D-002`) |
+| `NOMINATIM_USER_AGENT`, `NOMINATIM_BASE_URL` | Environment | Geocoding service | Custom User-Agent and `<= 1 req/s` throttle (`D-004`, `C-004`) |
+| `INFP_FEED_URL`, `INFP_POLL_INTERVAL_MS` | Environment | INFP polling worker | Idempotent seismic event ingestion (`D-005`, `C-003`) |
+| `ALERT_MIN_MAGNITUDE_RO`, `ALERT_WINDOW_HOURS`, `ALERT_RADIUS_KM`, `ALERT_ESCALATION_DELTA` | Environment / DB config | Alert engine | Defaults: `5.0`, `6` h, `50` km, `+0.5` magnitude (`D-005`) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Environment / Docker Compose | Nodemailer alert mailer | `Mailpit` locally/CI; `Brevo` SMTP in production (`D-005`, `C-005`) |
+| `UPLOADS_DIR` | Environment / Docker Compose | Field photo storage | Backed by persistent Docker volume (`D-007`) |
 
 ## Build, deploy, runtime
-Application build, test, and deployment pipelines are not configured yet (blocked on Q-001, Q-002, and Q-006). See [AGENTS.md](../../AGENTS.md) sections 2 and 5.
+- **Local & grading:** `docker compose up --build` starts PostgreSQL 16, Mailpit, the Express REST API (running sequential SQL migrations on startup), and the built React SPA (`D-007`).
+- **CI:** GitHub Actions runs lint, `tsc --noEmit`, Vitest + Supertest against a Postgres 16 service container, `npm audit --omit=dev`, Playwright E2E, and `python3 docs/agents/tools/ledger-lint.py` (`D-003`).
+- **Production:** Merges to `main` deploy automatically via GitHub Actions to an Ubuntu Azure VM running Docker Compose behind Caddy (automatic HTTPS) on a DuckDNS domain (`D-007`). See [AGENTS.md](../../AGENTS.md) sections 2 and 5.
 
 ## Boundaries
-External data feeds and map services must be recorded in [CONTRACTS.md](CONTRACTS.md) once Q-003 and Q-004 are answered. Secrets and API keys must never be committed.
+All HTTP and third-party boundaries are governed by [CONTRACTS.md](CONTRACTS.md) (`C-001`–`C-005`). Secrets and SMTP credentials must never be committed or given hard-coded fallbacks (`D-001`).
