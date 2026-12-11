@@ -4,6 +4,7 @@ import { parseConfig } from './config.js';
 import { runMigrations } from './db/migrate.js';
 import { createPool } from './db/pool.js';
 import { seedTestRoles } from './seed.js';
+import { startInfpPoller } from './workers/infpPoller.js';
 
 async function start(): Promise<void> {
   const config = parseConfig(process.env);
@@ -23,12 +24,14 @@ async function start(): Promise<void> {
   }
 
   const app = createApp({ pool, config });
+  const infpPoller = startInfpPoller(pool, config);
   const server = app.listen(config.port, '0.0.0.0', () => {
     console.log(`[p39-api] listening on port ${config.port} (env=${config.nodeEnv})`);
   });
 
   const shutdown = (signal: string) => {
     console.log(`[p39-api] received ${signal}, shutting down...`);
+    infpPoller.stop();
     server.close(async () => {
       await pool.end();
       process.exit(0);

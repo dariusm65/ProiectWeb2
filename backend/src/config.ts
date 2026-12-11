@@ -34,6 +34,16 @@ export interface AppConfig {
   };
   uploadsDir: string;
   seedOnStartup: boolean;
+  geocodeConfidenceThreshold: number;
+  nominatimBaseUrl: string;
+  nominatimUserAgent: string;
+  infpFeedUrl?: string;
+  infpPollIntervalMs: number;
+  alertMinMagnitudeRo: number;
+  alertWindowHours: number;
+  alertRadiusKm: number;
+  alertEscalationDelta: number;
+  feltIntensityThreshold: number;
 }
 
 const FORBIDDEN_PLACEHOLDERS = ['replace-with', 'changeme', 'fallback', 'example-secret'];
@@ -83,7 +93,21 @@ const envSchema = z.object({
   SEED_ON_STARTUP: z
     .enum(['true', 'false'])
     .optional()
-    .transform((v) => v === 'true')
+    .transform((v) => v === 'true'),
+  GEOCODE_CONFIDENCE_THRESHOLD: z.coerce.number().min(0).max(1).default(0.8),
+  NOMINATIM_BASE_URL: z.string().url().default('https://nominatim.openstreetmap.org'),
+  NOMINATIM_USER_AGENT: z
+    .string()
+    .trim()
+    .min(1)
+    .default('P39-Bucharest-Seismic-Risk/0.1 (contact: admin@p39-bucuresti.duckdns.org)'),
+  INFP_FEED_URL: z.string().url().optional(),
+  INFP_POLL_INTERVAL_MS: z.coerce.number().int().min(1000).default(60_000),
+  ALERT_MIN_MAGNITUDE_RO: z.coerce.number().min(0).max(10).default(5.0),
+  ALERT_WINDOW_HOURS: z.coerce.number().min(0.1).max(168).default(6),
+  ALERT_RADIUS_KM: z.coerce.number().min(1).max(1000).default(50),
+  ALERT_ESCALATION_DELTA: z.coerce.number().min(0.1).max(5).default(0.5),
+  FELT_INTENSITY_THRESHOLD: z.coerce.number().min(1).max(12).default(3.0)
 });
 
 export function parseConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -92,7 +116,15 @@ export function parseConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     'SMTP_PORT',
     'REFERENCE_CITY_NAME',
     'REFERENCE_CITY_LAT',
-    'REFERENCE_CITY_LNG'
+    'REFERENCE_CITY_LNG',
+    'INFP_FEED_URL',
+    'GEOCODE_CONFIDENCE_THRESHOLD',
+    'INFP_POLL_INTERVAL_MS',
+    'ALERT_MIN_MAGNITUDE_RO',
+    'ALERT_WINDOW_HOURS',
+    'ALERT_RADIUS_KM',
+    'ALERT_ESCALATION_DELTA',
+    'FELT_INTENSITY_THRESHOLD'
   ]) {
     if (normalizedEnv[optionalKey]?.trim() === '') {
       delete normalizedEnv[optionalKey];
@@ -148,6 +180,16 @@ export function parseConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       from: data.SMTP_FROM
     },
     uploadsDir: data.UPLOADS_DIR,
-    seedOnStartup: data.SEED_ON_STARTUP
+    seedOnStartup: data.SEED_ON_STARTUP,
+    geocodeConfidenceThreshold: data.GEOCODE_CONFIDENCE_THRESHOLD,
+    nominatimBaseUrl: data.NOMINATIM_BASE_URL,
+    nominatimUserAgent: data.NOMINATIM_USER_AGENT,
+    infpFeedUrl: data.INFP_FEED_URL,
+    infpPollIntervalMs: data.INFP_POLL_INTERVAL_MS,
+    alertMinMagnitudeRo: data.ALERT_MIN_MAGNITUDE_RO,
+    alertWindowHours: data.ALERT_WINDOW_HOURS,
+    alertRadiusKm: data.ALERT_RADIUS_KM,
+    alertEscalationDelta: data.ALERT_ESCALATION_DELTA,
+    feltIntensityThreshold: data.FELT_INTENSITY_THRESHOLD
   };
 }

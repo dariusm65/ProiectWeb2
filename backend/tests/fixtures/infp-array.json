@@ -1,0 +1,13 @@
+{
+  "data": [
+    {
+      "eventId": "infp-2026-vr-002",
+      "occurredAt": "2026-12-10T15:30:00Z",
+      "latitude": 45.81,
+      "longitude": 26.71,
+      "depthKm": 110.5,
+      "magnitude": 4.1,
+      "region": "Zona seismica Vrancea, Buzau"
+    }
+  ]
+}

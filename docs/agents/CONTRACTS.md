@@ -10,6 +10,7 @@
 
 ## Index
 - C-001 · P39 HTTP REST API & OpenAPI (`/api/*`, `/api/docs`) · provided
+- C-008 · Public Read API Endpoints (Buildings, Summary Stats & Seismic Events) · provided
 - C-002 · Official Sibiu Assessed Buildings Dataset (Primăria Municipiului Sibiu / MDLPA) · external · _superseded-by C-006_
 - C-003 · INFP Public Seismic Event Data Feed · external
 - C-004 · OpenStreetMap Nominatim Geocoding & Raster Tiles · external · _superseded-by C-007_
@@ -26,6 +27,12 @@
 - **Confirmed:** 2026-12-11
 - **Interface:** JSON HTTP endpoints served by Express under `/api/*`, validated with Zod schemas and documented via OpenAPI 3 / Swagger UI at `/api/docs`. Authenticated state uses `HttpOnly`, `Secure` (production/HTTPS), `SameSite` cookies, a CSRF token check on mutating requests, live-PostgreSQL RBAC (`visitor`, `subscriber`, `curator`, `admin`), and persistent rate limiting on auth routes.
 - **Evidence:** `D-001`, `D-002` (`docs/agents/DECISIONS.md`).
+
+### C-008 · Public Read API Endpoints (Buildings, Summary Stats & Seismic Events)
+- **Status:** approved
+- **Confirmed:** 2026-12-12
+- **Interface:** Unauthenticated read-only JSON endpoints documented in OpenAPI (`/api/docs` and `/api/docs.json`) with Zod-validated query parameters: `GET /api/buildings` (diacritic-insensitive `unaccent` + `pg_trgm` search, risk/sector/consolidation filters, and strict `mapOnly` visibility gate `confirmed` OR `auto_matched` with `geocode_confidence >= GEOCODE_CONFIDENCE_THRESHOLD`), `GET /api/buildings/:id` (detail, `duplicateGroup` siblings, `photos`), `GET /api/stats/summary` (counts by risk category, sector, consolidation status, and geocoding coverage), `GET /api/earthquakes` (paginated `seismic_events` with `aftershockCount`), and `GET /api/earthquakes/:id` (event detail, `parentEvent`, `aftershocks`, and `feltReportsCount`).
+- **Evidence:** `D-013`, `D-014`, `D-015` (`docs/agents/DECISIONS.md`).
 
 ## Consumed
 None — single-repository application (`D-001`).

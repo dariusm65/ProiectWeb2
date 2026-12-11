@@ -1,0 +1,381 @@
+import type pg from 'pg';
+import type { AppConfig } from '../config.js';
+
+export interface ParsedInfpEvent {
+  eventId: string;
+  occurredAt: Date;
+  magnitude: number;
+  magnitudeType: string;
+  depthKm: number;
+  lat: number;
+  lng: number;
+  region: string | null;
+  rawPayload?: unknown;
+}
+
+export type AlertDecisionReason =
+  | 'initial_threshold'
+  | 'felt_in_bucharest'
+  | 'aftershock_escalation'
+  | 'suppressed'
+  | 'below_threshold';
+
+export interface IngestSeismicEventResult {
+  id: string;
+  eventId: string;
+  inserted: boolean;
+  distanceToBucharestKm: number;
+  estimatedIntensityBucharest: number;
+  feltInBucharest: boolean;
+  parentEventId: string | null;
+  shouldAlert: boolean;
+  alertReason: AlertDecisionReason;
+}
+
+export interface PollInfpResult {
+  ok: boolean;
+  fetchedCount: number;
+  ingestedCount: number;
+  error?: string;
+}
+
+const EARTH_RADIUS_KM = 6371;
+
+export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return Number((EARTH_RADIUS_KM * c).toFixed(2));
+}
+
+export function estimateBucharestIntensity(
+  magnitude: number,
+  distanceKm: number,
+  depthKm: number
+): number {
+  const hypocentralDist = Math.max(10, Math.hypot(distanceKm, depthKm));
+  const raw = 1.5 * magnitude - 3.5 * Math.log10(hypocentralDist) + 3.0;
+  const clamped = Math.max(1, Math.min(12, raw));
+  return Number(clamped.toFixed(1));
+}
+
+function asNumber(val: unknown): number | null {
+  if (typeof val === 'number' && Number.isFinite(val)) return val;
+  if (typeof val === 'string' && val.trim() !== '') {
+    const parsed = Number(val);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return null;
+}
+
+function asString(val: unknown): string | null {
+  return typeof val === 'string' && val.trim() !== '' ? val.trim() : null;
+}
+
+function normalizeRecord(raw: Record<string, unknown>, fallbackId?: unknown): ParsedInfpEvent | null {
+  const eventId =
+    asString(raw.eventId) ??
+    asString(raw.event_id) ??
+    asString(raw.evid) ??
+    asString(raw.id) ??
+    asString(fallbackId);
+
+  const timeRaw = raw.occurredAt ?? raw.occurred_at ?? raw.time ?? raw.origintime ?? raw.date;
+  const occurredAt =
+    timeRaw instanceof Date
+      ? timeRaw
+      : typeof timeRaw === 'string' || typeof timeRaw === 'number'
+        ? new Date(timeRaw)
+        : null;
+
+  const lat = asNumber(raw.lat ?? raw.latitude);
+  const lng = asNumber(raw.lng ?? raw.lon ?? raw.longitude);
+  const depthKm = asNumber(raw.depthKm ?? raw.depth_km ?? raw.depth) ?? 10;
+  const magnitude = asNumber(raw.magnitude ?? raw.mag);
+
+  if (
+    !eventId ||
+    !occurredAt ||
+    Number.isNaN(occurredAt.getTime()) ||
+    lat === null ||
+    lng === null ||
+    magnitude === null
+  ) {
+    return null;
+  }
+
+  return {
+    eventId,
+    occurredAt,
+    magnitude: Number(magnitude.toFixed(1)),
+    magnitudeType: asString(raw.magnitudeType ?? raw.magType) ?? 'ML',
+    depthKm: Math.max(0, Number(depthKm.toFixed(2))),
+    lat,
+    lng,
+    region: asString(raw.region ?? raw.place ?? raw.location) ?? null,
+    rawPayload: raw
+  };
+}
+
+export function parseInfpFeed(payload: unknown): ParsedInfpEvent[] {
+  if (!payload || typeof payload !== 'object') {
+    return [];
+  }
+
+  const events: ParsedInfpEvent[] = [];
+
+  // GeoJSON FeatureCollection
+  if ('type' in payload && payload.type === 'FeatureCollection' && 'features' in payload && Array.isArray(payload.features)) {
+    for (const feature of payload.features) {
+      if (!feature || typeof feature !== 'object') continue;
+      const f = feature as Record<string, unknown>;
+      const props = (f.properties && typeof f.properties === 'object' ? f.properties : {}) as Record<string, unknown>;
+      const geom = (f.geometry && typeof f.geometry === 'object' ? f.geometry : {}) as Record<string, unknown>;
+      const coords = Array.isArray(geom.coordinates) ? geom.coordinates : [];
+      const merged: Record<string, unknown> = {
+        ...props,
+        lng: props.lng ?? props.lon ?? coords[0],
+        lat: props.lat ?? coords[1],
+        depth: props.depth ?? props.depthKm ?? coords[2]
+      };
+      const parsed = normalizeRecord(merged, f.id);
+      if (parsed) {
+        parsed.rawPayload = feature;
+        events.push(parsed);
+      }
+    }
+    return events;
+  }
+
+  const list = Array.isArray(payload)
+    ? payload
+    : 'data' in payload && Array.isArray(payload.data)
+      ? payload.data
+      : 'events' in payload && Array.isArray(payload.events)
+        ? payload.events
+        : [];
+
+  for (const item of list) {
+    if (!item || typeof item !== 'object') continue;
+    const parsed = normalizeRecord(item as Record<string, unknown>);
+    if (parsed) {
+      events.push(parsed);
+    }
+  }
+
+  return events;
+}
+
+export async function ingestSeismicEvent(
+  pool: pg.Pool,
+  event: ParsedInfpEvent,
+  config: AppConfig
+): Promise<IngestSeismicEventResult> {
+  const distanceToBucharestKm = haversineKm(
+    event.lat,
+    event.lng,
+    config.referenceCity.lat,
+    config.referenceCity.lng
+  );
+  const estimatedIntensityBucharest = estimateBucharestIntensity(
+    event.magnitude,
+    distanceToBucharestKm,
+    event.depthKm
+  );
+  const feltInBucharest =
+    estimatedIntensityBucharest >= config.feltIntensityThreshold ||
+    event.magnitude >= config.alertMinMagnitudeRo;
+
+  const meetsAlertCriteria =
+    event.magnitude >= config.alertMinMagnitudeRo || feltInBucharest;
+
+  const existing = await pool.query<{
+    id: string;
+    parent_event_id: string | null;
+  }>('SELECT id, parent_event_id FROM seismic_events WHERE event_id = $1', [event.eventId]);
+
+  if (existing.rows[0]) {
+    const row = existing.rows[0];
+    await pool.query(
+      `UPDATE seismic_events
+       SET occurred_at = $2,
+           magnitude = $3,
+           magnitude_type = $4,
+           depth_km = $5,
+           lat = $6,
+           lng = $7,
+           region = $8,
+           distance_to_bucharest_km = $9,
+           estimated_intensity_bucharest = $10,
+           felt_in_bucharest = $11,
+           raw_payload = $12::jsonb
+       WHERE id = $1`,
+      [
+        row.id,
+        event.occurredAt.toISOString(),
+        event.magnitude,
+        event.magnitudeType,
+        event.depthKm,
+        event.lat,
+        event.lng,
+        event.region,
+        distanceToBucharestKm,
+        estimatedIntensityBucharest,
+        feltInBucharest,
+        JSON.stringify(event.rawPayload ?? null)
+      ]
+    );
+
+    return {
+      id: row.id,
+      eventId: event.eventId,
+      inserted: false,
+      distanceToBucharestKm,
+      estimatedIntensityBucharest,
+      feltInBucharest,
+      parentEventId: row.parent_event_id,
+      shouldAlert: false,
+      alertReason: 'suppressed'
+    };
+  }
+
+  // Check for an active root event within ALERT_WINDOW_HOURS and ALERT_RADIUS_KM (D-010, D-014)
+  const windowStart = new Date(
+    event.occurredAt.getTime() - config.alertWindowHours * 60 * 60 * 1000
+  );
+  const candidates = await pool.query<{
+    id: string;
+    lat: number;
+    lng: number;
+    magnitude: string;
+    occurred_at: Date;
+  }>(
+    `SELECT id, lat, lng, magnitude, occurred_at
+     FROM seismic_events
+     WHERE parent_event_id IS NULL
+       AND occurred_at >= $1
+       AND occurred_at <= $2
+     ORDER BY occurred_at DESC`,
+    [windowStart.toISOString(), event.occurredAt.toISOString()]
+  );
+
+  let parentEventId: string | null = null;
+  for (const candidate of candidates.rows) {
+    const dist = haversineKm(event.lat, event.lng, candidate.lat, candidate.lng);
+    if (dist <= config.alertRadiusKm) {
+      parentEventId = candidate.id;
+      break;
+    }
+  }
+
+  let shouldAlert = false;
+  let alertReason: AlertDecisionReason = 'below_threshold';
+
+  if (parentEventId !== null) {
+    const maxRes = await pool.query<{ max_mag: string }>(
+      `SELECT MAX(magnitude) AS max_mag
+       FROM seismic_events
+       WHERE id = $1 OR parent_event_id = $1`,
+      [parentEventId]
+    );
+    const sequenceMax = Number(maxRes.rows[0]?.max_mag ?? 0);
+    if (
+      meetsAlertCriteria &&
+      event.magnitude >= Number((sequenceMax + config.alertEscalationDelta).toFixed(1))
+    ) {
+      shouldAlert = true;
+      alertReason = 'aftershock_escalation';
+    } else {
+      shouldAlert = false;
+      alertReason = 'suppressed';
+    }
+  } else if (meetsAlertCriteria) {
+    shouldAlert = true;
+    alertReason =
+      event.magnitude >= config.alertMinMagnitudeRo ? 'initial_threshold' : 'felt_in_bucharest';
+  }
+
+  const inserted = await pool.query<{ id: string }>(
+    `INSERT INTO seismic_events (
+       event_id, occurred_at, magnitude, magnitude_type, depth_km, lat, lng, region,
+       distance_to_bucharest_km, estimated_intensity_bucharest, felt_in_bucharest,
+       parent_event_id, raw_payload
+     ) VALUES (
+       $1, $2, $3, $4, $5, $6, $7, $8,
+       $9, $10, $11,
+       $12, $13::jsonb
+     )
+     RETURNING id`,
+    [
+      event.eventId,
+      event.occurredAt.toISOString(),
+      event.magnitude,
+      event.magnitudeType,
+      event.depthKm,
+      event.lat,
+      event.lng,
+      event.region,
+      distanceToBucharestKm,
+      estimatedIntensityBucharest,
+      feltInBucharest,
+      parentEventId,
+      JSON.stringify(event.rawPayload ?? null)
+    ]
+  );
+
+  return {
+    id: inserted.rows[0]!.id,
+    eventId: event.eventId,
+    inserted: true,
+    distanceToBucharestKm,
+    estimatedIntensityBucharest,
+    feltInBucharest,
+    parentEventId,
+    shouldAlert,
+    alertReason
+  };
+}
+
+export async function pollInfpOnce(
+  pool: pg.Pool,
+  config: AppConfig,
+  options: { fetchFn?: typeof fetch } = {}
+): Promise<PollInfpResult> {
+  if (!config.infpFeedUrl) {
+    return { ok: true, fetchedCount: 0, ingestedCount: 0 };
+  }
+
+  const fetchFn = options.fetchFn ?? fetch;
+  try {
+    const response = await fetchFn(config.infpFeedUrl, {
+      headers: { Accept: 'application/json' }
+    });
+    if (!response.ok) {
+      return {
+        ok: false,
+        fetchedCount: 0,
+        ingestedCount: 0,
+        error: `INFP feed HTTP ${response.status}`
+      };
+    }
+    const payload = (await response.json()) as unknown;
+    const events = parseInfpFeed(payload);
+    let ingestedCount = 0;
+    for (const event of events) {
+      await ingestSeismicEvent(pool, event, config);
+      ingestedCount += 1;
+    }
+    return { ok: true, fetchedCount: events.length, ingestedCount };
+  } catch (err) {
+    return {
+      ok: false,
+      fetchedCount: 0,
+      ingestedCount: 0,
+      error: err instanceof Error ? err.message : String(err)
+    };
+  }
+}

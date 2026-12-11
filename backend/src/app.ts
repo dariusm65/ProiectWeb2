@@ -14,8 +14,11 @@ import type { AppConfig } from './config.js';
 import { requireCsrf } from './middleware/csrf.js';
 import { openApiSpec } from './openapi.js';
 import { createAuthRouter } from './routes/auth.js';
+import { createBuildingsRouter } from './routes/buildings.js';
+import { createEarthquakesRouter } from './routes/earthquakes.js';
 import { createHealthRouter } from './routes/health.js';
 import { createRbacRouter } from './routes/rbac.js';
+import { createStatsRouter } from './routes/stats.js';
 
 export interface AppDependencies {
   pool: pg.Pool;
@@ -90,6 +93,9 @@ export function createApp({ pool, config, staticDir }: AppDependencies): Express
   app.use('/api/health', createHealthRouter(pool));
   app.use('/api/auth', createAuthRouter(pool, config));
   app.use('/api/rbac', createRbacRouter(pool, config));
+  app.use('/api/buildings', createBuildingsRouter(pool, config));
+  app.use('/api/stats', createStatsRouter(pool, config));
+  app.use('/api/earthquakes', createEarthquakesRouter(pool));
 
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'API endpoint not found.' });

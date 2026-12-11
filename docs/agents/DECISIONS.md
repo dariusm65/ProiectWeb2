@@ -11,10 +11,12 @@
 - D-002 · Cookie sessions, CSRF protection, live-DB RBAC, and persistent auth rate limiting
 - D-003 · Vitest + Supertest on real PostgreSQL 16, simulated time, Playwright, and GitHub Actions CI
 - D-006 · Leaflet + OpenStreetMap raster tiles, offline PWA safety guides, and repo-only design mocks
-- D-009 · Pivot to Bucharest AMCCRS dataset (`RsI`–`RsIV`) and two-step Nominatim geocoding (0.85 threshold)
 - D-010 · Idempotent INFP data feed worker and Bucharest (`44.4268, 26.1025`) Vrancea seismic event alert & aftershock rule
 - D-011 · Local Docker Compose stack and Ubuntu Azure VM (`https://p39-bucuresti.duckdns.org`) behind host-level `caddy.service` (`127.0.0.1:3000:3000`)
 - D-012 · Removal of `FIELD.md` on-site field-survey deliverable
+- D-013 · Configurable `0.80` geocoding confidence threshold (`GEOCODE_CONFIDENCE_THRESHOLD`) and `auto_matched` map gate
+- D-014 · Codified aftershock grouping window, radius, magnitude escalation, and felt intensity thresholds
+- D-015 · Non-destructive duplicate candidate flagging via overlapping street-number ranges (`duplicate_group_key`)
 
 ---
 
@@ -46,13 +48,6 @@
 - **Why:** Delivers dependency-light interactive mapping, reliable offline safety guidance (`MUST-05`, `TECH-04`, `DOD-05`), and repo-contained UI verification.
 - **Evidence:** Owner resolution of `Q-004`, `Q-005`, and `Q-007` (`docs/agents/OPEN-QUESTIONS.md`).
 
-## D-009 · Pivot to Bucharest AMCCRS dataset (`RsI`–`RsIV`) and two-step Nominatim geocoding (0.85 threshold)
-- **Status:** approved
-- **Confirmed:** 2026-12-11
-- **Rule:** Pivot target city from Sibiu to Bucharest (`44.4268, 26.1025`). Import Bucharest assessed buildings from the official AMCCRS (`Administrația Municipală pentru Consolidarea Clădirilor cu Risc Seismic`) dataset (`data/raw/Lista Cladiri 2026.csv`, documented in `DATA.md` with URL `https://amccrs-pmb.ro/lista-imobile-2/`, official update date `2026-10-06`, download date `2026-12-11`, Law 544/2001 public-interest reuse basis, and SHA-256 hash) via a deterministic parser normalizing `RsI`–`RsIV`, `urgency`, `consolidated`, `uncategorized`, and `Sector 1`–`Sector 6` while cleanly flagging malformed/blank classification rows. Geocode via OpenStreetMap Nominatim throttled to `<= 1 req/s` with a custom `User-Agent`, bounded to Bucharest and cached in PostgreSQL `geocode_cache`. Display an assessed building on the public map only when confidence `>= 0.85` or confirmed by a human `curator`/`admin`, preserving human decisions across re-imports.
-- **Why:** Bucharest's official AMCCRS registry provides authoritative `RsI`–`RsIV` classifications (2,801 rows) paired with real Vrancea seismic risk exposure (`MUST-01`, `TECH-01`, `TWIST-01`).
-- **Evidence:** Owner Bucharest migration directive (2026-12-11), superseding `D-004`.
-
 ## D-010 · Idempotent INFP data feed worker and Bucharest (`44.4268, 26.1025`) Vrancea seismic event alert & aftershock rule
 - **Status:** approved
 - **Confirmed:** 2026-12-11
@@ -73,3 +68,24 @@
 - **Rule:** Omit the `FIELD.md` physical field-survey and resident-interview deliverable (on-site red-dot photography of 10 buildings and 3 resident interviews); deliver `DATA.md` as the sole dataset provenance and INFP fixture document while retaining optional building photo upload capability in the application for curators and admins.
 - **Why:** Approved by the course instructor as part of the pivot from Sibiu to Bucharest.
 - **Evidence:** Course instructor approval recorded by project owner (2026-12-11).
+
+## D-013 · Configurable `0.80` geocoding confidence threshold (`GEOCODE_CONFIDENCE_THRESHOLD`) and `auto_matched` map gate
+- **Status:** approved
+- **Confirmed:** 2026-12-12
+- **Rule:** Supersede the `0.85` threshold in `D-009` with a configurable `GEOCODE_CONFIDENCE_THRESHOLD` defaulting to `0.80` (`backend/src/config.ts`). Display an assessed building on the public map only when `geocode_status = 'confirmed'` OR (`geocode_status = 'auto_matched'` AND `geocode_confidence >= GEOCODE_CONFIDENCE_THRESHOLD`), preserving `manual_override = true` human decisions across re-imports and geocoding runs.
+- **Why:** Allows high-confidence house-number Nominatim matches (`0.80`–`0.84`) to appear on the map automatically while keeping street-level fallbacks (`< 0.80`) gated behind `curator`/`admin` confirmation.
+- **Evidence:** Project owner Slice 1 approval (2026-12-12).
+
+## D-014 · Codified aftershock grouping window, radius, magnitude escalation, and felt intensity thresholds
+- **Status:** approved
+- **Confirmed:** 2026-12-12
+- **Rule:** Codify the `D-010` seismic event alert and aftershock grouping parameters in `backend/src/config.ts`: `ALERT_WINDOW_HOURS = 6`, `ALERT_RADIUS_KM = 50`, `ALERT_ESCALATION_DELTA = 0.5`, `ALERT_MIN_MAGNITUDE_RO = 5.0`, and `FELT_INTENSITY_THRESHOLD = 3.0`. Group an incoming seismic event under `parent_event_id` of the matching root event within `ALERT_WINDOW_HOURS` and `ALERT_RADIUS_KM`, and trigger/escalate an alert only when the event meets alert criteria and exceeds the sequence maximum magnitude by at least `ALERT_ESCALATION_DELTA`.
+- **Why:** Ensures deterministic, environment-configurable aftershock deduplication and simulated-time testability (`TECH-03`, `TWIST-02`, `DOD-03`).
+- **Evidence:** Project owner Slice 1 approval (2026-12-12).
+
+## D-015 · Non-destructive duplicate candidate flagging via overlapping street-number ranges (`duplicate_group_key`)
+- **Status:** approved
+- **Confirmed:** 2026-12-12
+- **Rule:** During AMCCRS import, normalize street names (`normalized_street`) and extract numeric street-number bounds (`number_start`, `number_end`). When two or more rows share the same `sector_number` and `normalized_street` with overlapping `[number_start, number_end]` intervals, assign a shared deterministic `duplicate_group_key` to all rows in the overlapping cluster without deleting or auto-merging records.
+- **Why:** Preserves official AMCCRS provenance (`external_key`) while surfacing overlapping address ranges (`Str. X 12-14` vs `Str. X nr. 14`) for human review (`TWIST-01`).
+- **Evidence:** Project owner Slice 1 approval (2026-12-12).

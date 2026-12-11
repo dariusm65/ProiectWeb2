@@ -17,19 +17,30 @@ describe('PostgreSQL 16 startup migrations and initial P39 schema', () => {
 
   it('applies sequential SQL migrations, records checksums, and is idempotent on re-run', async () => {
     const firstRun = await runMigrations(pool);
-    expect(firstRun.applied).toContain('001_initial_schema.sql');
+    expect(firstRun.applied).toEqual([
+      '001_initial_schema.sql',
+      '002_buildings_and_earthquakes.sql'
+    ]);
     expect(firstRun.skipped).toHaveLength(0);
 
     const secondRun = await runMigrations(pool);
     expect(secondRun.applied).toHaveLength(0);
-    expect(secondRun.skipped).toContain('001_initial_schema.sql');
+    expect(secondRun.skipped).toEqual([
+      '001_initial_schema.sql',
+      '002_buildings_and_earthquakes.sql'
+    ]);
 
     const ledger = await pool.query<{ version: string; checksum: string }>(
       'SELECT version, checksum FROM schema_migrations ORDER BY version ASC'
     );
-    expect(ledger.rows).toHaveLength(1);
-    expect(ledger.rows[0]?.version).toBe('001_initial_schema.sql');
-    expect(ledger.rows[0]?.checksum).toMatch(/^[a-f0-9]{64}$/);
+    expect(ledger.rows).toHaveLength(2);
+    expect(ledger.rows.map((r) => r.version)).toEqual([
+      '001_initial_schema.sql',
+      '002_buildings_and_earthquakes.sql'
+    ]);
+    for (const row of ledger.rows) {
+      expect(row.checksum).toMatch(/^[a-f0-9]{64}$/);
+    }
   });
 
   it('enables unaccent and pg_trgm extensions and supports diacritic-insensitive trigram search', async () => {
@@ -49,14 +60,15 @@ describe('PostgreSQL 16 startup migrations and initial P39 schema', () => {
   it('creates all required auth, rate-limit, and core P39 domain tables with role and risk class constraints', async () => {
     const expectedTables = [
       'alert_deliveries',
-      'alert_subscriptions',
       'auth_rate_limits',
+      'building_photos',
       'buildings',
-      'earthquakes',
       'felt_reports',
       'geocode_cache',
       'schema_migrations',
+      'seismic_events',
       'sessions',
+      'subscriptions',
       'users'
     ];
 
@@ -74,9 +86,23 @@ describe('PostgreSQL 16 startup migrations and initial P39 schema', () => {
 
     await expect(
       pool.query(
-        `INSERT INTO buildings (external_key, raw_address, normalized_address, search_address, seismic_risk_class)
-         VALUES ($1, $2, $3, $4, $5)`,
-        ['b-invalid', 'Str. Test 1', 'Strada Test 1', 'strada test 1', 'RsV']
+        `INSERT INTO buildings (
+           external_key, raw_address, street_address, normalized_address, search_address,
+           normalized_street, sector, sector_number, risk_category, seismic_risk_class, raw_hash
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+        [
+          'b-invalid',
+          'Str. Test 1',
+          'Strada Test',
+          'Strada Test 1, Sector 1, București',
+          'strada test 1 sector 1 bucuresti',
+          'strada test',
+          'Sector 1',
+          1,
+          'RsI',
+          'RsV',
+          'hash'
+        ]
       )
     ).rejects.toThrow();
   });

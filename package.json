@@ -20,7 +20,9 @@
     "test:e2e": "playwright test",
     "screenshots": "tsx e2e/screenshots.ts",
     "seed": "npm run seed --workspace=backend",
-    "parse:amccrs": "tsx scripts/parse-amccrs.ts"
+    "parse:amccrs": "tsx scripts/parse-amccrs.ts",
+    "import:amccrs": "tsx scripts/import-amccrs.ts",
+    "geocode:buildings": "tsx scripts/geocode-buildings.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.21.0",

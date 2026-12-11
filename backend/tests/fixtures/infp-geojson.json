@@ -1,0 +1,21 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "infp-2026-vr-001",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [26.68, 45.78, 125.0]
+      },
+      "properties": {
+        "evid": "infp-2026-vr-001",
+        "time": "2026-12-10T14:00:00Z",
+        "mag": 5.2,
+        "magType": "ML",
+        "depth": 125.0,
+        "place": "Zona seismica Vrancea, Vrancea"
+      }
+    }
+  ]
+}

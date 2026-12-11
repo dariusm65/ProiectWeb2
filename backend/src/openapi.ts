@@ -45,6 +45,44 @@ export const openApiSpec = {
           email: { type: 'string', format: 'email' },
           password: { type: 'string', minLength: 8, maxLength: 128 }
         }
+      },
+      AssessedBuilding: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', format: 'uuid' },
+          externalKey: { type: 'string' },
+          normalizedAddress: { type: 'string' },
+          sector: { type: 'string' },
+          riskCategory: {
+            type: 'string',
+            enum: ['RsI', 'RsII', 'RsIII', 'RsIV', 'urgency', 'consolidated', 'uncategorized']
+          },
+          seismicRiskClass: { type: 'string', nullable: true, enum: ['RsI', 'RsII', 'RsIII', 'RsIV', null] },
+          consolidationStatus: { type: 'string', enum: ['consolidated', 'in_progress', 'not_consolidated'] },
+          lat: { type: 'number', nullable: true },
+          lng: { type: 'number', nullable: true },
+          geocodeConfidence: { type: 'number', nullable: true },
+          geocodeStatus: { type: 'string', enum: ['pending', 'auto_matched', 'confirmed', 'rejected'] },
+          manualOverride: { type: 'boolean' },
+          duplicateGroupKey: { type: 'string', nullable: true }
+        }
+      },
+      SeismicEvent: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', format: 'uuid' },
+          eventId: { type: 'string' },
+          occurredAt: { type: 'string', format: 'date-time' },
+          magnitude: { type: 'number' },
+          depthKm: { type: 'number' },
+          lat: { type: 'number' },
+          lng: { type: 'number' },
+          region: { type: 'string', nullable: true },
+          distanceToBucharestKm: { type: 'number' },
+          estimatedIntensityBucharest: { type: 'number', nullable: true },
+          feltInBucharest: { type: 'boolean' },
+          parentEventId: { type: 'string', format: 'uuid', nullable: true }
+        }
       }
     }
   },
@@ -166,6 +204,59 @@ export const openApiSpec = {
           '401': { description: 'Unauthenticated' },
           '403': { description: 'Forbidden' }
         }
+      }
+    },
+    '/api/buildings': {
+      get: {
+        summary: 'List or search Bucharest AMCCRS assessed buildings (C-008)',
+        parameters: [
+          { name: 'q', in: 'query', schema: { type: 'string' } },
+          { name: 'riskCategory', in: 'query', schema: { type: 'string' } },
+          { name: 'riskClass', in: 'query', schema: { type: 'string' } },
+          { name: 'sector', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 6 } },
+          { name: 'consolidationStatus', in: 'query', schema: { type: 'string' } },
+          { name: 'mapOnly', in: 'query', schema: { type: 'boolean' } },
+          { name: 'page', in: 'query', schema: { type: 'integer', default: 1 } },
+          { name: 'limit', in: 'query', schema: { type: 'integer', default: 50 } }
+        ],
+        responses: { '200': { description: 'Paginated assessed buildings' }, '400': { description: 'Invalid query' } }
+      }
+    },
+    '/api/buildings/{id}': {
+      get: {
+        summary: 'Get assessed building details, photos, and duplicate-group siblings (C-008)',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+        responses: {
+          '200': { description: 'Assessed building details' },
+          '400': { description: 'Invalid UUID' },
+          '404': { description: 'Assessed building not found' }
+        }
+      }
+    },
+    '/api/stats/summary': {
+      get: {
+        summary: 'Get summary statistics by risk category, sector, consolidation, and geocoding coverage (C-008)',
+        responses: { '200': { description: 'Summary statistics' } }
+      }
+    },
+    '/api/earthquakes': {
+      get: {
+        summary: 'List INFP seismic events ordered by occurredAt descending (C-008)',
+        parameters: [
+          { name: 'minMagnitude', in: 'query', schema: { type: 'number' } },
+          { name: 'feltOnly', in: 'query', schema: { type: 'boolean' } },
+          { name: 'rootOnly', in: 'query', schema: { type: 'boolean' } },
+          { name: 'page', in: 'query', schema: { type: 'integer', default: 1 } },
+          { name: 'limit', in: 'query', schema: { type: 'integer', default: 50 } }
+        ],
+        responses: { '200': { description: 'Paginated seismic events' }, '400': { description: 'Invalid query' } }
+      }
+    },
+    '/api/earthquakes/{id}': {
+      get: {
+        summary: 'Get seismic event details, parent sequence, and grouped aftershocks (C-008)',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: 'Seismic event details' }, '404': { description: 'Seismic event not found' } }
       }
     }
   }

@@ -24,6 +24,15 @@ export function makeTestConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     },
     uploadsDir: '/tmp/p39-test-uploads',
     seedOnStartup: false,
+    geocodeConfidenceThreshold: 0.8,
+    nominatimBaseUrl: 'https://nominatim.openstreetmap.org',
+    nominatimUserAgent: 'P39-Bucharest-Test/0.1',
+    infpPollIntervalMs: 60_000,
+    alertMinMagnitudeRo: 5.0,
+    alertWindowHours: 6,
+    alertRadiusKm: 50,
+    alertEscalationDelta: 0.5,
+    feltIntensityThreshold: 3.0,
     ...overrides
   };
 }
@@ -40,8 +49,9 @@ export async function resetMutableTables(pool: pg.Pool): Promise<void> {
     TRUNCATE TABLE
       felt_reports,
       alert_deliveries,
-      alert_subscriptions,
-      earthquakes,
+      subscriptions,
+      seismic_events,
+      building_photos,
       buildings,
       geocode_cache,
       auth_rate_limits,

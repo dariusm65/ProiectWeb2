@@ -43,7 +43,16 @@ async function main(): Promise<void> {
     referenceCity: { ...BUCHAREST_REFERENCE_CITY },
     smtp: {},
     uploadsDir: '/tmp/p39-screenshot-uploads',
-    seedOnStartup: false
+    seedOnStartup: false,
+    geocodeConfidenceThreshold: 0.8,
+    nominatimBaseUrl: 'https://nominatim.openstreetmap.org',
+    nominatimUserAgent: 'P39-Bucharest-Screenshots/0.1',
+    infpPollIntervalMs: 60_000,
+    alertMinMagnitudeRo: 5.0,
+    alertWindowHours: 6,
+    alertRadiusKm: 50,
+    alertEscalationDelta: 0.5,
+    feltIntensityThreshold: 3.0
   };
 
   const pool = createPool(databaseUrl);
