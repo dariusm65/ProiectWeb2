@@ -21,8 +21,8 @@
     "screenshots": "tsx e2e/screenshots.ts",
     "seed": "npm run seed --workspace=backend",
     "parse:amccrs": "tsx scripts/parse-amccrs.ts",
-    "import:amccrs": "tsx scripts/import-amccrs.ts",
-    "geocode:buildings": "tsx scripts/geocode-buildings.ts"
+    "import:amccrs": "node backend/dist/cli/import-amccrs.js",
+    "geocode:buildings": "node backend/dist/cli/geocode-buildings.js"
   },
   "devDependencies": {
     "@eslint/js": "^9.21.0",

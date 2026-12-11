@@ -12,6 +12,7 @@ RUN npm ci
 
 COPY backend/src ./backend/src
 COPY backend/migrations ./backend/migrations
+COPY data/processed/bucharest-buildings.json ./data/processed/bucharest-buildings.json
 COPY frontend/index.html ./frontend/index.html
 COPY frontend/src ./frontend/src
 
@@ -30,6 +31,7 @@ COPY --from=builder --chown=node:node /app/node_modules ./node_modules
 COPY --from=builder --chown=node:node /app/backend/package.json ./backend/package.json
 COPY --from=builder --chown=node:node /app/backend/dist ./backend/dist
 COPY --from=builder --chown=node:node /app/backend/migrations ./backend/migrations
+COPY --from=builder --chown=node:node /app/data/processed/bucharest-buildings.json ./data/processed/bucharest-buildings.json
 COPY --from=builder --chown=node:node /app/frontend/dist ./frontend/dist
 
 RUN mkdir -p /app/uploads && chown -R node:node /app/uploads
