@@ -7,8 +7,14 @@ export interface InfpPollerHandle {
 }
 
 export function startInfpPoller(pool: pg.Pool, config: AppConfig): InfpPollerHandle {
-  if (!config.infpFeedUrl) {
+  if (!config.infpPollEnabled || !config.infpFeedUrl) {
     return { stop: () => {} };
+  }
+
+  if (config.nodeEnv !== 'test') {
+    console.log(
+      `[p39-infp] starting poller (url=${config.infpFeedUrl}, intervalMs=${config.infpPollIntervalMs})`
+    );
   }
 
   let running = false;
@@ -17,12 +23,18 @@ export function startInfpPoller(pool: pg.Pool, config: AppConfig): InfpPollerHan
     running = true;
     try {
       const res = await pollInfpOnce(pool, config);
-      if (!res.ok && config.nodeEnv !== 'test') {
-        console.warn(`[infp-poller] poll warning: ${res.error ?? 'unknown error'}`);
+      if (config.nodeEnv !== 'test') {
+        if (res.ok) {
+          console.log(
+            `[p39-infp] polled=${res.fetchedCount} inserted=${res.insertedCount} (ingested=${res.ingestedCount})`
+          );
+        } else {
+          console.warn(`[p39-infp] poll warning: ${res.error ?? 'unknown error'}`);
+        }
       }
     } catch (err) {
       if (config.nodeEnv !== 'test') {
-        console.warn('[infp-poller] unexpected error:', err instanceof Error ? err.message : err);
+        console.warn('[p39-infp] unexpected error:', err instanceof Error ? err.message : err);
       }
     } finally {
       running = false;

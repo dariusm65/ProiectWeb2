@@ -37,7 +37,8 @@ export interface AppConfig {
   geocodeConfidenceThreshold: number;
   nominatimBaseUrl: string;
   nominatimUserAgent: string;
-  infpFeedUrl?: string;
+  infpPollEnabled: boolean;
+  infpFeedUrl: string;
   infpPollIntervalMs: number;
   alertMinMagnitudeRo: number;
   alertWindowHours: number;
@@ -101,7 +102,13 @@ const envSchema = z.object({
     .trim()
     .min(1)
     .default('P39-Bucharest-Seismic-Risk/0.1 (contact: admin@p39-bucuresti.duckdns.org)'),
-  INFP_FEED_URL: z.string().url().optional(),
+  INFP_POLL_ENABLED: z
+    .enum(['true', 'false'])
+    .optional(),
+  INFP_FEED_URL: z
+    .string()
+    .url()
+    .default('https://eida-sc3.infp.ro/fdsnws/event/1/query?format=text&limit=50'),
   INFP_POLL_INTERVAL_MS: z.coerce.number().int().min(1000).default(60_000),
   ALERT_MIN_MAGNITUDE_RO: z.coerce.number().min(0).max(10).default(5.0),
   ALERT_WINDOW_HOURS: z.coerce.number().min(0.1).max(168).default(6),
@@ -117,6 +124,7 @@ export function parseConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     'REFERENCE_CITY_NAME',
     'REFERENCE_CITY_LAT',
     'REFERENCE_CITY_LNG',
+    'INFP_POLL_ENABLED',
     'INFP_FEED_URL',
     'GEOCODE_CONFIDENCE_THRESHOLD',
     'INFP_POLL_INTERVAL_MS',
@@ -184,6 +192,10 @@ export function parseConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     geocodeConfidenceThreshold: data.GEOCODE_CONFIDENCE_THRESHOLD,
     nominatimBaseUrl: data.NOMINATIM_BASE_URL,
     nominatimUserAgent: data.NOMINATIM_USER_AGENT,
+    infpPollEnabled:
+      data.INFP_POLL_ENABLED !== undefined
+        ? data.INFP_POLL_ENABLED === 'true'
+        : data.NODE_ENV !== 'test',
     infpFeedUrl: data.INFP_FEED_URL,
     infpPollIntervalMs: data.INFP_POLL_INTERVAL_MS,
     alertMinMagnitudeRo: data.ALERT_MIN_MAGNITUDE_RO,

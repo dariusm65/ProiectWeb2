@@ -1,7 +1,12 @@
 import type pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runMigrations } from '../src/db/migrate.js';
-import { geocodePendingBuildings, isWithinBucharestBounds } from '../src/ingest/geocode.js';
+import {
+  cleanAddressForGeocode,
+  geocodePendingBuildings,
+  isWithinBucharestBounds,
+  normalizeNumberTokenForGeocode
+} from '../src/ingest/geocode.js';
 import { createTestPool, makeTestConfig, resetMutableTables } from './helpers/db.js';
 
 describe('Two-step Bucharest-bounded Nominatim geocoder', () => {
@@ -51,9 +56,18 @@ describe('Two-step Bucharest-bounded Nominatim geocoder', () => {
     );
   }
 
-  it('validates Bucharest bounding box coordinates', () => {
+  it('validates Bucharest bounding box coordinates and strips parenthetical annotations / ÷ ranges', () => {
     expect(isWithinBucharestBounds(44.4268, 26.1025)).toBe(true);
     expect(isWithinBucharestBounds(45.7983, 24.1256)).toBe(false); // Sibiu
+
+    expect(cleanAddressForGeocode('Strada Academiei (Hotelul “MUNTENIA”)')).toBe(
+      'Strada Academiei'
+    );
+    expect(cleanAddressForGeocode('Calea Victoriei (imobil cu destinația de birouri)')).toBe(
+      'Calea Victoriei'
+    );
+    expect(normalizeNumberTokenForGeocode(null, '19÷21 (corp A+B)')).toBe('19');
+    expect(normalizeNumberTokenForGeocode(12, '12-14')).toBe('12');
   });
 
   it('uses Step 1 house match as auto_matched >= 0.80, Step 2 street fallback as pending < 0.80, and caches Nominatim responses', async () => {

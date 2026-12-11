@@ -1,0 +1,3 @@
+#EventID|Time|Latitude|Longitude|Depth/km|Author|Catalog|Contributor|ContributorID|MagType|Magnitude|MagAuthor|EventLocationName|EventType
+quakeml:apiv2.infp.ro/event/atlas24/2026286/00000036|2026-10-13T20:10:16.39|45.177400|23.165300|13.8467|NIEP:rtMl||niep|quakeml:apiv2.infp.ro/event/atlas24/2026286/00000036|ml|1.46|dbevproc||earthquake
+quakeml:apiv2.infp.ro/event/atlas24/2026286/00000099|2026-10-13T21:15:00.00|45.780000|26.680000|120.0|NIEP:rtMl||niep|quakeml:apiv2.infp.ro/event/atlas24/2026286/00000099|ml|4.35|dbevproc|Zona seismica Vrancea|earthquake

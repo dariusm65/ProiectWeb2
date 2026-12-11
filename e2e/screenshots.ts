@@ -47,6 +47,8 @@ async function main(): Promise<void> {
     geocodeConfidenceThreshold: 0.8,
     nominatimBaseUrl: 'https://nominatim.openstreetmap.org',
     nominatimUserAgent: 'P39-Bucharest-Screenshots/0.1',
+    infpPollEnabled: false,
+    infpFeedUrl: 'https://eida-sc3.infp.ro/fdsnws/event/1/query?format=text&limit=50',
     infpPollIntervalMs: 60_000,
     alertMinMagnitudeRo: 5.0,
     alertWindowHours: 6,

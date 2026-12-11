@@ -53,6 +53,16 @@ describe('INFP poller, Bucharest distance/felt estimation, and simulated-time af
     expect(parsedArr).toHaveLength(1);
     expect(parsedArr[0]?.eventId).toBe('infp-2026-vr-002');
 
+    const fdsnText = fs.readFileSync(path.join(testDir, 'fixtures', 'infp-fdsn.txt'), 'utf8');
+    const parsedFdsn = parseInfpFeed(fdsnText);
+    expect(parsedFdsn).toHaveLength(2);
+    expect(parsedFdsn[0]?.eventId).toBe('quakeml:apiv2.infp.ro/event/atlas24/2026286/00000036');
+    expect(parsedFdsn[0]?.magnitude).toBe(1.5);
+    expect(parsedFdsn[0]?.magnitudeType).toBe('ML');
+    expect(parsedFdsn[0]?.region).toBeNull();
+    expect(parsedFdsn[1]?.region).toBe('Zona seismica Vrancea');
+    expect(parsedFdsn[1]?.depthKm).toBe(120);
+
     // Feed outage returns error result without throwing
     const failingFetch = vi.fn(async () => {
       throw new Error('ECONNREFUSED');

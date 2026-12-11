@@ -50,6 +50,32 @@ interface PendingBuildingRow {
   sector: string;
 }
 
+export function cleanAddressForGeocode(input: string): string {
+  return input
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/\([^)]*$/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function normalizeNumberTokenForGeocode(
+  numberStart: number | null,
+  streetNumber: string | null
+): string {
+  if (numberStart !== null) {
+    return String(numberStart);
+  }
+  if (!streetNumber) {
+    return '';
+  }
+  const cleaned = cleanAddressForGeocode(streetNumber);
+  const rangeFirst = cleaned.match(/(\d+)\s*[÷–—-]\s*\d+/);
+  if (rangeFirst?.[1]) {
+    return rangeFirst[1];
+  }
+  return cleaned;
+}
+
 export function isWithinBucharestBounds(lat: number, lng: number): boolean {
   return (
     Number.isFinite(lat) &&
@@ -203,9 +229,12 @@ export async function geocodePendingBuildings(
 
   for (const building of pending.rows) {
     summary.processed += 1;
-    const expandedStreet = normalizeStreetName(building.street_address) || building.street_address;
-    const numberToken =
-      building.number_start !== null ? String(building.number_start) : (building.street_number ?? '');
+    const cleanedStreet = cleanAddressForGeocode(building.street_address);
+    const expandedStreet = normalizeStreetName(cleanedStreet) || cleanedStreet;
+    const numberToken = normalizeNumberTokenForGeocode(
+      building.number_start,
+      building.street_number
+    );
     const step1Query = `${expandedStreet} ${numberToken}, ${building.sector}, București, Romania`
       .replace(/\s+/g, ' ')
       .trim();

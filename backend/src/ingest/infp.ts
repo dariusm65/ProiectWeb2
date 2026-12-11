@@ -36,6 +36,7 @@ export interface PollInfpResult {
   ok: boolean;
   fetchedCount: number;
   ingestedCount: number;
+  insertedCount: number;
   error?: string;
 }
 
@@ -121,7 +122,62 @@ function normalizeRecord(raw: Record<string, unknown>, fallbackId?: unknown): Pa
   };
 }
 
+function parseFdsnTextFeed(text: string): ParsedInfpEvent[] {
+  const events: ParsedInfpEvent[] = [];
+  const lines = text.split(/\r?\n/);
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) {
+      continue;
+    }
+    const cols = line.split('|');
+    if (cols.length < 11) {
+      continue;
+    }
+    const eventId = asString(cols[0]);
+    const timeStr = asString(cols[1]);
+    const lat = asNumber(cols[2]);
+    const lng = asNumber(cols[3]);
+    const depthKm = asNumber(cols[4]) ?? 10;
+    const magType = asString(cols[9])?.toUpperCase() ?? 'ML';
+    const magnitude = asNumber(cols[10]);
+    const region = asString(cols[12]);
+
+    if (!eventId || !timeStr || lat === null || lng === null || magnitude === null) {
+      continue;
+    }
+    const occurredAt = new Date(timeStr);
+    if (Number.isNaN(occurredAt.getTime())) {
+      continue;
+    }
+
+    events.push({
+      eventId,
+      occurredAt,
+      magnitude: Number(magnitude.toFixed(1)),
+      magnitudeType: magType,
+      depthKm: Math.max(0, Number(depthKm.toFixed(2))),
+      lat,
+      lng,
+      region,
+      rawPayload: { format: 'fdsn-text', line }
+    });
+  }
+  return events;
+}
+
 export function parseInfpFeed(payload: unknown): ParsedInfpEvent[] {
+  if (typeof payload === 'string') {
+    const trimmed = payload.trim();
+    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+      try {
+        return parseInfpFeed(JSON.parse(trimmed) as unknown);
+      } catch {
+        return [];
+      }
+    }
+    return parseFdsnTextFeed(trimmed);
+  }
   if (!payload || typeof payload !== 'object') {
     return [];
   }
@@ -346,35 +402,41 @@ export async function pollInfpOnce(
   options: { fetchFn?: typeof fetch } = {}
 ): Promise<PollInfpResult> {
   if (!config.infpFeedUrl) {
-    return { ok: true, fetchedCount: 0, ingestedCount: 0 };
+    return { ok: true, fetchedCount: 0, ingestedCount: 0, insertedCount: 0 };
   }
 
   const fetchFn = options.fetchFn ?? fetch;
   try {
     const response = await fetchFn(config.infpFeedUrl, {
-      headers: { Accept: 'application/json' }
+      headers: { Accept: 'application/json, text/plain;q=0.9, */*;q=0.8' }
     });
     if (!response.ok) {
       return {
         ok: false,
         fetchedCount: 0,
         ingestedCount: 0,
+        insertedCount: 0,
         error: `INFP feed HTTP ${response.status}`
       };
     }
-    const payload = (await response.json()) as unknown;
-    const events = parseInfpFeed(payload);
+    const bodyText = await response.text();
+    const events = parseInfpFeed(bodyText);
     let ingestedCount = 0;
+    let insertedCount = 0;
     for (const event of events) {
-      await ingestSeismicEvent(pool, event, config);
+      const res = await ingestSeismicEvent(pool, event, config);
       ingestedCount += 1;
+      if (res.inserted) {
+        insertedCount += 1;
+      }
     }
-    return { ok: true, fetchedCount: events.length, ingestedCount };
+    return { ok: true, fetchedCount: events.length, ingestedCount, insertedCount };
   } catch (err) {
     return {
       ok: false,
       fetchedCount: 0,
       ingestedCount: 0,
+      insertedCount: 0,
       error: err instanceof Error ? err.message : String(err)
     };
   }
