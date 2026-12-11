@@ -1,6 +1,6 @@
 import type pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { parseConfig } from '../src/config.js';
+import { BUCHAREST_REFERENCE_CITY, parseConfig } from '../src/config.js';
 import { runMigrations } from '../src/db/migrate.js';
 import { seedTestRoles } from '../src/seed.js';
 import { createTestPool, resetMutableTables, TEST_DATABASE_URL } from './helpers/db.js';
@@ -37,7 +37,7 @@ describe('Fail-fast secret validation and idempotent 4-role production seed', ()
         CSRF_SECRET: 'also-too-short',
         SMTP_HOST: 'smtp-relay.brevo.com',
         SMTP_PORT: '587',
-        SMTP_FROM: 'alerts@p39-sibiu.duckdns.org'
+        SMTP_FROM: 'alerts@p39-bucuresti.duckdns.org'
       })
     ).toThrow();
 
@@ -49,7 +49,7 @@ describe('Fail-fast secret validation and idempotent 4-role production seed', ()
         CSRF_SECRET: 'a'.repeat(40),
         SMTP_HOST: 'smtp-relay.brevo.com',
         SMTP_PORT: '587',
-        SMTP_FROM: 'alerts@p39-sibiu.duckdns.org'
+        SMTP_FROM: 'alerts@p39-bucuresti.duckdns.org'
       })
     ).toThrow(/SESSION_SECRET/);
   });
@@ -67,13 +67,13 @@ describe('Fail-fast secret validation and idempotent 4-role production seed', ()
 
   it('idempotently seeds one account per role from environment variables without hardcoding', async () => {
     const seedEnv: NodeJS.ProcessEnv = {
-      SEED_VISITOR_EMAIL: 'visitor.seed@p39-sibiu.local',
+      SEED_VISITOR_EMAIL: 'visitor.seed@p39-bucuresti.local',
       SEED_VISITOR_PASSWORD: 'VisitorTestPassword!2026',
-      SEED_SUBSCRIBER_EMAIL: 'subscriber.seed@p39-sibiu.local',
+      SEED_SUBSCRIBER_EMAIL: 'subscriber.seed@p39-bucuresti.local',
       SEED_SUBSCRIBER_PASSWORD: 'SubscriberTestPassword!2026',
-      SEED_CURATOR_EMAIL: 'curator.seed@p39-sibiu.local',
+      SEED_CURATOR_EMAIL: 'curator.seed@p39-bucuresti.local',
       SEED_CURATOR_PASSWORD: 'CuratorTestPassword!2026',
-      SEED_ADMIN_EMAIL: 'admin.seed@p39-sibiu.local',
+      SEED_ADMIN_EMAIL: 'admin.seed@p39-bucuresti.local',
       SEED_ADMIN_PASSWORD: 'AdminTestPassword!2026'
     };
 
@@ -97,5 +97,40 @@ describe('Fail-fast secret validation and idempotent 4-role production seed', ()
     }
 
     await expect(seedTestRoles(pool, {})).rejects.toThrow(/SEED_VISITOR_EMAIL/);
+  });
+
+  it('defaults reference city coordinates to Bucharest (44.4268, 26.1025) and accepts valid coordinate overrides', () => {
+    expect(BUCHAREST_REFERENCE_CITY).toEqual({
+      name: 'Bucharest',
+      lat: 44.4268,
+      lng: 26.1025
+    });
+
+    const defaultCfg = parseConfig({
+      NODE_ENV: 'development',
+      DATABASE_URL: TEST_DATABASE_URL,
+      SESSION_SECRET: 's'.repeat(40),
+      CSRF_SECRET: 'c'.repeat(40)
+    });
+    expect(defaultCfg.referenceCity).toEqual({
+      name: 'Bucharest',
+      lat: 44.4268,
+      lng: 26.1025
+    });
+
+    const overriddenCfg = parseConfig({
+      NODE_ENV: 'development',
+      DATABASE_URL: TEST_DATABASE_URL,
+      SESSION_SECRET: 's'.repeat(40),
+      CSRF_SECRET: 'c'.repeat(40),
+      REFERENCE_CITY_NAME: 'București',
+      REFERENCE_CITY_LAT: '44.4268',
+      REFERENCE_CITY_LNG: '26.1025'
+    });
+    expect(overriddenCfg.referenceCity).toEqual({
+      name: 'București',
+      lat: 44.4268,
+      lng: 26.1025
+    });
   });
 });

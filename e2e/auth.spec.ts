@@ -12,7 +12,7 @@ test.describe('Authentication, protected route guard, and live-DB RBAC UI', () =
     await expect(page).toHaveURL(/\/register$/);
     await expect(page.getByRole('heading', { name: 'Create an account' })).toBeVisible();
 
-    const uniqueEmail = `resident.${Date.now()}@p39-sibiu.local`;
+    const uniqueEmail = `resident.${Date.now()}@p39-bucuresti.local`;
     await page.getByLabel('Email address').fill(uniqueEmail);
     await page.getByLabel('Password').fill('ResidentStrongPass!2026');
     await page.getByRole('button', { name: 'Create account' }).click();
@@ -38,7 +38,7 @@ test.describe('Authentication, protected route guard, and live-DB RBAC UI', () =
     page
   }) => {
     await page.goto('/login');
-    await page.getByLabel('Email address').fill('curator.e2e@p39-sibiu.local');
+    await page.getByLabel('Email address').fill('curator.e2e@p39-bucuresti.local');
     await page.getByLabel('Password').fill('CuratorE2ePassword!2026');
     await page.getByRole('button', { name: 'Sign in' }).click();
 

@@ -1,10 +1,10 @@
 export const openApiSpec = {
   openapi: '3.0.3',
   info: {
-    title: 'P39 Sibiu Seismic Risk & Real-Time Seismic Events API',
+    title: 'P39 Bucharest Seismic Risk & Real-Time Seismic Events API',
     version: '0.1.0',
     description:
-      'REST API for Sibiu assessed buildings, real-time INFP seismic events, aftershock email alerts, and live-DB RBAC authentication (C-001).'
+      'REST API for Bucharest AMCCRS assessed buildings, real-time INFP seismic events, aftershock email alerts, and live-DB RBAC authentication (C-001).'
   },
   servers: [
     {

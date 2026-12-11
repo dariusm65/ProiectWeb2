@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # scripts/smoke.sh <live-url>
-# End-to-end HTTP smoke check for P39 (local Docker or live https://p39-sibiu.duckdns.org).
+# End-to-end HTTP smoke check for P39 (local Docker or live https://p39-bucuresti.duckdns.org).
 # Reads test role credentials strictly from environment variables (never hardcoded):
 #   SEED_VISITOR_EMAIL / SEED_VISITOR_PASSWORD
 #   SEED_SUBSCRIBER_EMAIL / SEED_SUBSCRIBER_PASSWORD
@@ -10,7 +10,7 @@
 set -euo pipefail
 
 if [[ $# -lt 1 ]]; then
-  echo "Usage: $0 <base-url> (e.g. https://p39-sibiu.duckdns.org or http://127.0.0.1:3000)" >&2
+  echo "Usage: $0 <base-url> (e.g. https://p39-bucuresti.duckdns.org or http://127.0.0.1:3000)" >&2
   exit 2
 fi
 

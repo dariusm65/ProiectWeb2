@@ -1,5 +1,5 @@
 import pg from 'pg';
-import type { AppConfig } from '../../src/config.js';
+import { BUCHAREST_REFERENCE_CITY, type AppConfig } from '../../src/config.js';
 
 export const TEST_DATABASE_URL =
   process.env.TEST_DATABASE_URL ??
@@ -16,10 +16,11 @@ export function makeTestConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     cookieSecure: false,
     authRateLimitMax: 5,
     authRateLimitWindowMs: 60_000,
+    referenceCity: { ...BUCHAREST_REFERENCE_CITY },
     smtp: {
       host: '127.0.0.1',
       port: 1025,
-      from: 'test@p39-sibiu.local'
+      from: 'test@p39-bucuresti.local'
     },
     uploadsDir: '/tmp/p39-test-uploads',
     seedOnStartup: false,

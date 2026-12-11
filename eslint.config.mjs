@@ -15,7 +15,7 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ['backend/**/*.ts', 'e2e/**/*.ts', 'playwright.config.ts'],
+    files: ['backend/**/*.ts', 'e2e/**/*.ts', 'scripts/**/*.ts', 'playwright.config.ts'],
     languageOptions: {
       ecmaVersion: 2023,
       sourceType: 'module',

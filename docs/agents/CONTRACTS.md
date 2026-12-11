@@ -10,10 +10,12 @@
 
 ## Index
 - C-001 · P39 HTTP REST API & OpenAPI (`/api/*`, `/api/docs`) · provided
-- C-002 · Official Sibiu Assessed Buildings Dataset (Primăria Municipiului Sibiu / MDLPA) · external
+- C-002 · Official Sibiu Assessed Buildings Dataset (Primăria Municipiului Sibiu / MDLPA) · external · _superseded-by C-006_
 - C-003 · INFP Public Seismic Event Data Feed · external
-- C-004 · OpenStreetMap Nominatim Geocoding & Raster Tiles · external
+- C-004 · OpenStreetMap Nominatim Geocoding & Raster Tiles · external · _superseded-by C-007_
 - C-005 · SMTP Email Transport (Mailpit Local/CI · Brevo Production) · external
+- C-006 · Official Bucharest AMCCRS Assessed Buildings Dataset (PMB / AMCCRS) · external
+- C-007 · OpenStreetMap Nominatim Geocoding (Bucharest) & Raster Tiles · external
 
 ---
 
@@ -31,10 +33,9 @@ None — single-repository application (`D-001`).
 ## External
 
 ### C-002 · Official Sibiu Assessed Buildings Dataset (Primăria Municipiului Sibiu / MDLPA)
-- **Status:** approved
-- **Confirmed:** 2026-12-11
+- **Status:** superseded-by C-006
 - **Interface:** Public municipal/national PDF or tabular registry providing Sibiu assessed building records (street address, seismic risk class, technical assessment year, consolidation status, building details), pinned in `DATA.md` with provenance URL, download date, license, and SHA-256 hash.
-- **Evidence:** `D-004` (`docs/agents/DECISIONS.md`).
+- **Evidence:** `D-004` (`docs/agents/DECISIONS-SUPERSEDED.md`).
 
 ### C-003 · INFP Public Seismic Event Data Feed
 - **Status:** approved
@@ -43,8 +44,7 @@ None — single-repository application (`D-001`).
 - **Evidence:** `D-005` (`docs/agents/DECISIONS.md`).
 
 ### C-004 · OpenStreetMap Nominatim Geocoding & Raster Tiles
-- **Status:** approved
-- **Confirmed:** 2026-12-11
+- **Status:** superseded-by C-007
 - **Interface:** Nominatim HTTP geocoding API queried at `<= 1 req/s` with a custom identifying `User-Agent`, bounded to Sibiu and cached in PostgreSQL `geocode_cache`; plus OpenStreetMap raster map tiles rendered in Leaflet with mandatory `© OpenStreetMap contributors` attribution.
 - **Evidence:** `D-004`, `D-006` (`docs/agents/DECISIONS.md`).
 
@@ -53,3 +53,15 @@ None — single-repository application (`D-001`).
 - **Confirmed:** 2026-12-11
 - **Interface:** Standard SMTP transport invoked via Nodemailer for subscriber email verification and seismic event alert notifications — routed to `Mailpit` in local Docker Compose and CI, and to authenticated `Brevo` SMTP in production via environment variables (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`).
 - **Evidence:** `D-005`, `D-007` (`docs/agents/DECISIONS.md`).
+
+### C-006 · Official Bucharest AMCCRS Assessed Buildings Dataset (PMB / AMCCRS)
+- **Status:** approved
+- **Confirmed:** 2026-12-11
+- **Interface:** Public municipal CSV registry (`data/raw/Lista Cladiri 2026.csv`, 2,801 rows, updated `2026-10-06` at `https://amccrs-pmb.ro/lista-imobile-2/`) providing Bucharest assessed building records (`Nr. Ctr.`, `Adresa`, `Nr`, `Sector`, `Anul construirii`, `Regimul de inaltime`, `Numar de apartamente`, `Anul Elaborarii Expertizei Tehnice`, certified MDLPA expert, `Ultima incadrare in clasa de risc`, prior classifications, and `Observatii`), pinned in `DATA.md` with SHA-256 hash and Law 544/2001 reuse basis and normalized into `data/processed/bucharest-buildings.json`.
+- **Evidence:** `D-009` (`docs/agents/DECISIONS.md`).
+
+### C-007 · OpenStreetMap Nominatim Geocoding (Bucharest) & Raster Tiles
+- **Status:** approved
+- **Confirmed:** 2026-12-11
+- **Interface:** Nominatim HTTP geocoding API queried at `<= 1 req/s` with a custom identifying `User-Agent`, bounded to Bucharest and cached in PostgreSQL `geocode_cache`; plus OpenStreetMap raster map tiles rendered in Leaflet with mandatory `© OpenStreetMap contributors` attribution.
+- **Evidence:** `D-006`, `D-009` (`docs/agents/DECISIONS.md`).

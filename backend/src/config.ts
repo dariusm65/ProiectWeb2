@@ -3,6 +3,18 @@ import { z } from 'zod';
 export const ROLES = ['visitor', 'subscriber', 'curator', 'admin'] as const;
 export type UserRole = (typeof ROLES)[number];
 
+export const BUCHAREST_REFERENCE_CITY = {
+  name: 'Bucharest',
+  lat: 44.4268,
+  lng: 26.1025
+} as const;
+
+export interface ReferenceCityConfig {
+  name: string;
+  lat: number;
+  lng: number;
+}
+
 export interface AppConfig {
   nodeEnv: 'development' | 'test' | 'production';
   port: number;
@@ -12,6 +24,7 @@ export interface AppConfig {
   cookieSecure: boolean;
   authRateLimitMax: number;
   authRateLimitWindowMs: number;
+  referenceCity: ReferenceCityConfig;
   smtp: {
     host?: string;
     port?: number;
@@ -50,6 +63,17 @@ const envSchema = z.object({
     .refine(isSafeSecret, 'CSRF_SECRET contains a placeholder value'),
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(10),
   AUTH_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).default(900_000),
+  REFERENCE_CITY_NAME: z.string().trim().min(1).default(BUCHAREST_REFERENCE_CITY.name),
+  REFERENCE_CITY_LAT: z.coerce
+    .number()
+    .min(-90)
+    .max(90)
+    .default(BUCHAREST_REFERENCE_CITY.lat),
+  REFERENCE_CITY_LNG: z.coerce
+    .number()
+    .min(-180)
+    .max(180)
+    .default(BUCHAREST_REFERENCE_CITY.lng),
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.coerce.number().int().min(1).max(65535).optional(),
   SMTP_USER: z.string().optional(),
@@ -64,8 +88,15 @@ const envSchema = z.object({
 
 export function parseConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const normalizedEnv: Record<string, string | undefined> = { ...env };
-  if (normalizedEnv.SMTP_PORT === '') {
-    delete normalizedEnv.SMTP_PORT;
+  for (const optionalKey of [
+    'SMTP_PORT',
+    'REFERENCE_CITY_NAME',
+    'REFERENCE_CITY_LAT',
+    'REFERENCE_CITY_LNG'
+  ]) {
+    if (normalizedEnv[optionalKey]?.trim() === '') {
+      delete normalizedEnv[optionalKey];
+    }
   }
 
   const parsed = envSchema.safeParse(normalizedEnv);
@@ -104,6 +135,11 @@ export function parseConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     cookieSecure: data.NODE_ENV === 'production',
     authRateLimitMax: data.AUTH_RATE_LIMIT_MAX,
     authRateLimitWindowMs: data.AUTH_RATE_LIMIT_WINDOW_MS,
+    referenceCity: {
+      name: data.REFERENCE_CITY_NAME,
+      lat: data.REFERENCE_CITY_LAT,
+      lng: data.REFERENCE_CITY_LNG
+    },
     smtp: {
       host: data.SMTP_HOST,
       port: data.SMTP_PORT,

@@ -48,7 +48,7 @@ export function AuthPage({ mode }: AuthPageProps) {
     <div>
       <header className="topbar">
         <span className="topbar-brand">
-          P39 Sibiu · Seismic risk &amp; real-time seismic events
+          P39 Bucharest · Seismic risk &amp; real-time seismic events
         </span>
         <div className="topbar-actions">
           <button
@@ -69,8 +69,8 @@ export function AuthPage({ mode }: AuthPageProps) {
           </h1>
           <p className="copy-secondary">
             {isRegister
-              ? 'Register to manage Sibiu seismic event alert subscriptions and citizen reports.'
-              : 'Sign in to access Sibiu seismic event alerts, assessed building geocoding review, and role tools.'}
+              ? 'Register to manage Bucharest seismic event alert subscriptions and citizen reports.'
+              : 'Sign in to access Bucharest seismic event alerts, assessed building geocoding review, and role tools.'}
           </p>
 
           {errorMessage ? (

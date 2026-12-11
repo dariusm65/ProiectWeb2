@@ -2,7 +2,7 @@
   "name": "proiectweb2-p39",
   "version": "0.1.0",
   "private": true,
-  "description": "P39 — Seismic risk & real-time seismic events web application for Sibiu, Romania",
+  "description": "P39 — Seismic risk & real-time seismic events web application for Bucharest, Romania",
   "engines": {
     "node": ">=22.0.0"
   },
@@ -19,7 +19,8 @@
     "test": "npm run test --workspace=backend",
     "test:e2e": "playwright test",
     "screenshots": "tsx e2e/screenshots.ts",
-    "seed": "npm run seed --workspace=backend"
+    "seed": "npm run seed --workspace=backend",
+    "parse:amccrs": "tsx scripts/parse-amccrs.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.21.0",

@@ -1,7 +1,7 @@
 # Reference Caddyfile matching /etc/caddy/Caddyfile for host-level caddy.service
-# on the Ubuntu Azure VM (p39-sibiu.duckdns.org -> 127.0.0.1:3000).
+# on the Ubuntu Azure VM (p39-bucuresti.duckdns.org -> 127.0.0.1:3000).
 
-{$DOMAIN:p39-sibiu.duckdns.org} {
+{$DOMAIN:p39-bucuresti.duckdns.org} {
 	encode zstd gzip
 
 	request_body {

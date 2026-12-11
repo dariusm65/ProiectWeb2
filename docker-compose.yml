@@ -45,7 +45,10 @@ services:
       SMTP_PORT: ${SMTP_PORT:-1025}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
-      SMTP_FROM: ${SMTP_FROM:-noreply@p39-sibiu.local}
+      SMTP_FROM: ${SMTP_FROM:-noreply@p39-bucuresti.local}
+      REFERENCE_CITY_NAME: ${REFERENCE_CITY_NAME:-Bucharest}
+      REFERENCE_CITY_LAT: ${REFERENCE_CITY_LAT:-44.4268}
+      REFERENCE_CITY_LNG: ${REFERENCE_CITY_LNG:-26.1025}
       UPLOADS_DIR: /app/uploads
       SEED_ON_STARTUP: ${SEED_ON_STARTUP:-false}
       SEED_VISITOR_EMAIL: ${SEED_VISITOR_EMAIL:-}

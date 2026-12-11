@@ -95,7 +95,7 @@ export function ProtectedPage() {
     <div>
       <header className="topbar">
         <span className="topbar-brand">
-          P39 Sibiu · Seismic risk &amp; real-time seismic events
+          P39 Bucharest · Seismic risk &amp; real-time seismic events
         </span>
         <div className="topbar-actions">
           <button

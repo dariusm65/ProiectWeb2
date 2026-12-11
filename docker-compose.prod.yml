@@ -1,4 +1,4 @@
-# Production Docker Compose for Ubuntu Azure VM (p39-sibiu.duckdns.org)
+# Production Docker Compose for Ubuntu Azure VM (p39-bucuresti.duckdns.org)
 # Host-level systemd caddy.service owns ports 80/443 and reverse-proxies to 127.0.0.1:3000.
 # Do NOT add a containerized Caddy here; app binds strictly to 127.0.0.1:3000:3000.
 

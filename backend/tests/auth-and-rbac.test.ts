@@ -9,13 +9,13 @@ import { seedTestRoles } from '../src/seed.js';
 import { createTestPool, makeTestConfig, resetMutableTables } from './helpers/db.js';
 
 const SEED_ENV: NodeJS.ProcessEnv = {
-  SEED_VISITOR_EMAIL: 'visitor.matrix@p39-sibiu.local',
+  SEED_VISITOR_EMAIL: 'visitor.matrix@p39-bucuresti.local',
   SEED_VISITOR_PASSWORD: 'VisitorMatrixPassword!2026',
-  SEED_SUBSCRIBER_EMAIL: 'subscriber.matrix@p39-sibiu.local',
+  SEED_SUBSCRIBER_EMAIL: 'subscriber.matrix@p39-bucuresti.local',
   SEED_SUBSCRIBER_PASSWORD: 'SubscriberMatrixPassword!2026',
-  SEED_CURATOR_EMAIL: 'curator.matrix@p39-sibiu.local',
+  SEED_CURATOR_EMAIL: 'curator.matrix@p39-bucuresti.local',
   SEED_CURATOR_PASSWORD: 'CuratorMatrixPassword!2026',
-  SEED_ADMIN_EMAIL: 'admin.matrix@p39-sibiu.local',
+  SEED_ADMIN_EMAIL: 'admin.matrix@p39-bucuresti.local',
   SEED_ADMIN_PASSWORD: 'AdminMatrixPassword!2026'
 };
 
@@ -49,7 +49,7 @@ describe('Cookie sessions, CSRF protection, PostgreSQL rate limiting, and live-D
 
   it('rejects mutating auth requests without a valid CSRF token (403)', async () => {
     const noCsrfRes = await request(app).post('/api/auth/register').send({
-      email: 'citizen@p39-sibiu.local',
+      email: 'citizen@p39-bucuresti.local',
       password: 'SafeCitizenPassword!1'
     });
     expect(noCsrfRes.status).toBe(403);
@@ -60,7 +60,7 @@ describe('Cookie sessions, CSRF protection, PostgreSQL rate limiting, and live-D
       .post('/api/auth/register')
       .set('X-CSRF-Token', 'tampered.invalidsignature')
       .send({
-        email: 'citizen@p39-sibiu.local',
+        email: 'citizen@p39-bucuresti.local',
         password: 'SafeCitizenPassword!1'
       });
     expect(tamperedRes.status).toBe(403);
@@ -82,13 +82,13 @@ describe('Cookie sessions, CSRF protection, PostgreSQL rate limiting, and live-D
       .set('X-CSRF-Token', prodCsrf)
       .set('X-Forwarded-Proto', 'https')
       .send({
-        email: 'NewCitizen@p39-sibiu.local',
+        email: 'NewCitizen@p39-bucuresti.local',
         password: 'SafeCitizenPassword!1'
       });
 
     expect(regRes.status).toBe(201);
     expect(regRes.body.user).toMatchObject({
-      email: 'newcitizen@p39-sibiu.local',
+      email: 'newcitizen@p39-bucuresti.local',
       role: 'visitor'
     });
 
@@ -121,7 +121,7 @@ describe('Cookie sessions, CSRF protection, PostgreSQL rate limiting, and live-D
       .post('/api/auth/login')
       .set('X-CSRF-Token', csrf)
       .send({
-        email: 'newcitizen@p39-sibiu.local',
+        email: 'newcitizen@p39-bucuresti.local',
         password: 'SafeCitizenPassword!1'
       });
     expect(loginRes.status).toBe(200);

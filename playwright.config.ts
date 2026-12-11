@@ -41,13 +41,13 @@ export default defineConfig({
           AUTH_RATE_LIMIT_MAX: '50',
           AUTH_RATE_LIMIT_WINDOW_MS: '60000',
           SEED_ON_STARTUP: 'true',
-          SEED_VISITOR_EMAIL: 'visitor.e2e@p39-sibiu.local',
+          SEED_VISITOR_EMAIL: 'visitor.e2e@p39-bucuresti.local',
           SEED_VISITOR_PASSWORD: 'VisitorE2ePassword!2026',
-          SEED_SUBSCRIBER_EMAIL: 'subscriber.e2e@p39-sibiu.local',
+          SEED_SUBSCRIBER_EMAIL: 'subscriber.e2e@p39-bucuresti.local',
           SEED_SUBSCRIBER_PASSWORD: 'SubscriberE2ePassword!2026',
-          SEED_CURATOR_EMAIL: 'curator.e2e@p39-sibiu.local',
+          SEED_CURATOR_EMAIL: 'curator.e2e@p39-bucuresti.local',
           SEED_CURATOR_PASSWORD: 'CuratorE2ePassword!2026',
-          SEED_ADMIN_EMAIL: 'admin.e2e@p39-sibiu.local',
+          SEED_ADMIN_EMAIL: 'admin.e2e@p39-bucuresti.local',
           SEED_ADMIN_PASSWORD: 'AdminE2ePassword!2026'
         }
       }

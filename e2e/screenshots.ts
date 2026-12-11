@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { createApp } from '../backend/src/app.js';
-import type { AppConfig } from '../backend/src/config.js';
+import { BUCHAREST_REFERENCE_CITY, type AppConfig } from '../backend/src/config.js';
 import { runMigrations } from '../backend/src/db/migrate.js';
 import { createPool } from '../backend/src/db/pool.js';
 import { seedTestRoles } from '../backend/src/seed.js';
@@ -40,6 +40,7 @@ async function main(): Promise<void> {
     cookieSecure: false,
     authRateLimitMax: 50,
     authRateLimitWindowMs: 60_000,
+    referenceCity: { ...BUCHAREST_REFERENCE_CITY },
     smtp: {},
     uploadsDir: '/tmp/p39-screenshot-uploads',
     seedOnStartup: false
@@ -48,13 +49,13 @@ async function main(): Promise<void> {
   const pool = createPool(databaseUrl);
   await runMigrations(pool);
   await seedTestRoles(pool, {
-    SEED_VISITOR_EMAIL: 'visitor.screen@p39-sibiu.local',
+    SEED_VISITOR_EMAIL: 'visitor.screen@p39-bucuresti.local',
     SEED_VISITOR_PASSWORD: 'VisitorScreenPassword!2026',
-    SEED_SUBSCRIBER_EMAIL: 'subscriber.screen@p39-sibiu.local',
+    SEED_SUBSCRIBER_EMAIL: 'subscriber.screen@p39-bucuresti.local',
     SEED_SUBSCRIBER_PASSWORD: 'SubscriberScreenPassword!2026',
-    SEED_CURATOR_EMAIL: 'curator.screen@p39-sibiu.local',
+    SEED_CURATOR_EMAIL: 'curator.screen@p39-bucuresti.local',
     SEED_CURATOR_PASSWORD: 'CuratorScreenPassword!2026',
-    SEED_ADMIN_EMAIL: 'admin.screen@p39-sibiu.local',
+    SEED_ADMIN_EMAIL: 'admin.screen@p39-bucuresti.local',
     SEED_ADMIN_PASSWORD: 'AdminScreenPassword!2026'
   });
 
@@ -90,7 +91,7 @@ async function main(): Promise<void> {
       await page.setViewportSize({ width: 1440, height: 900 });
 
       // Sign in as curator and capture DS-p39-003 · Protected screen
-      await page.getByLabel('Email address').fill('curator.screen@p39-sibiu.local');
+      await page.getByLabel('Email address').fill('curator.screen@p39-bucuresti.local');
       await page.getByLabel('Password').fill('CuratorScreenPassword!2026');
       await page.getByRole('button', { name: 'Sign in' }).click();
       await page.waitForURL('**/protected');

@@ -1,6 +1,6 @@
 # Deployment & Operations Runbook — ProiectWeb2 (P39)
 
-This runbook documents local full-stack execution via Docker Compose and production deployment on the Ubuntu Azure VM (`p39-sibiu.duckdns.org`) behind the VM's host-level `caddy.service` (`D-008`).
+This runbook documents local full-stack execution via Docker Compose and production deployment on the Ubuntu Azure VM (`p39-bucuresti.duckdns.org`, `74.148.50.16`) behind the VM's host-level `caddy.service` (`D-011`).
 
 ---
 
@@ -29,9 +29,9 @@ This runbook documents local full-stack execution via Docker Compose and product
 
 ---
 
-## 2. Production Architecture on Ubuntu Azure VM (`p39-sibiu.duckdns.org`)
+## 2. Production Architecture on Ubuntu Azure VM (`p39-bucuresti.duckdns.org`)
 
-- **Domain & TLS:** `p39-sibiu.duckdns.org` points to the Azure VM's public IPv4 address.
+- **Domain & TLS:** `p39-bucuresti.duckdns.org` points to the Azure VM's public IPv4 address (`74.148.50.16`).
 - **Host Reverse Proxy (`caddy.service`):** Systemd `caddy.service` is already installed on the host and bound to ports `80` and `443`, terminating Let's Encrypt HTTPS and reverse-proxying traffic to `127.0.0.1:3000`. The repository's [Caddyfile](../Caddyfile) mirrors `/etc/caddy/Caddyfile` for parity.
 - **Containers ([docker-compose.prod.yml](../docker-compose.prod.yml)):**
   - `app`: Multi-stage non-root (`USER node`) container bound strictly to `127.0.0.1:3000:3000` (not exposed directly to the public internet), running sequential SQL migrations on startup and mounting persistent `uploads` at `/app/uploads`.
@@ -76,19 +76,23 @@ Allow inbound `22/tcp` (SSH), `80/tcp` (HTTP ACME redirect), and `443/tcp` + `44
    SMTP_PORT=587
    SMTP_USER=<brevo-smtp-login>
    SMTP_PASS=<brevo-smtp-key>
-   SMTP_FROM=alerts@p39-sibiu.duckdns.org
+   SMTP_FROM=alerts@p39-bucuresti.duckdns.org
+
+   REFERENCE_CITY_NAME=Bucharest
+   REFERENCE_CITY_LAT=44.4268
+   REFERENCE_CITY_LNG=26.1025
 
    UPLOADS_DIR=/app/uploads
 
    # Idempotent test accounts (one per role; never hardcoded)
    SEED_ON_STARTUP=false
-   SEED_VISITOR_EMAIL=visitor@p39-sibiu.duckdns.org
+   SEED_VISITOR_EMAIL=visitor@p39-bucuresti.duckdns.org
    SEED_VISITOR_PASSWORD=<strong-unique-password>
-   SEED_SUBSCRIBER_EMAIL=subscriber@p39-sibiu.duckdns.org
+   SEED_SUBSCRIBER_EMAIL=subscriber@p39-bucuresti.duckdns.org
    SEED_SUBSCRIBER_PASSWORD=<strong-unique-password>
-   SEED_CURATOR_EMAIL=curator@p39-sibiu.duckdns.org
+   SEED_CURATOR_EMAIL=curator@p39-bucuresti.duckdns.org
    SEED_CURATOR_PASSWORD=<strong-unique-password>
-   SEED_ADMIN_EMAIL=admin@p39-sibiu.duckdns.org
+   SEED_ADMIN_EMAIL=admin@p39-bucuresti.duckdns.org
    SEED_ADMIN_PASSWORD=<strong-unique-password>
    ```
 4. Launch the production stack and seed the 4 test role accounts:
@@ -105,12 +109,12 @@ Configure these repository secrets under **Settings → Secrets and variables �
 
 | Secret | Purpose |
 |---|---|
-| `AZURE_VM_HOST` | `p39-sibiu.duckdns.org` (or static VM IP) |
+| `AZURE_VM_HOST` | `p39-bucuresti.duckdns.org` (or static VM IP `74.148.50.16`) |
 | `AZURE_VM_USER` | Ubuntu deploy SSH user (member of `docker` group) |
 | `AZURE_VM_PORT` | SSH port (optional; defaults to `22`) |
 | `AZURE_VM_SSH_KEY` | Dedicated Ed25519 private key authorized in `~/.ssh/authorized_keys` on the VM |
 | `DEPLOY_APP_DIR` | Absolute repo path on the VM (e.g. `/opt/p39`) |
-| `LIVE_URL` | `https://p39-sibiu.duckdns.org` (runs post-deploy `scripts/smoke.sh`) |
+| `LIVE_URL` | `https://p39-bucuresti.duckdns.org` (runs post-deploy `scripts/smoke.sh`) |
 | `SEED_VISITOR_EMAIL` / `SEED_VISITOR_PASSWORD` | Smoke check credentials for `visitor` |
 | `SEED_SUBSCRIBER_EMAIL` / `SEED_SUBSCRIBER_PASSWORD` | Smoke check credentials for `subscriber` |
 | `SEED_CURATOR_EMAIL` / `SEED_CURATOR_PASSWORD` | Smoke check credentials for `curator` |
@@ -125,7 +129,7 @@ On every push to `main`, `.github/workflows/ci.yml` runs the `verify` job (`ledg
 ### Live Smoke Verification
 ```bash
 set -a && source .env.prod && set +a
-./scripts/smoke.sh https://p39-sibiu.duckdns.org
+./scripts/smoke.sh https://p39-bucuresti.duckdns.org
 ```
 Expected output: `PASS` lines for `GET /api/health` (`200`), `GET /login` (`200`), unauthenticated `GET /api/auth/me` (`401`), and authenticated RBAC verification for `visitor`, `subscriber`, `curator`, and `admin`.
 
