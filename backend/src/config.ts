@@ -108,7 +108,9 @@ const envSchema = z.object({
   INFP_FEED_URL: z
     .string()
     .url()
-    .default('https://eida-sc3.infp.ro/fdsnws/event/1/query?format=text&limit=50'),
+    .default(
+      'https://eida-sc3.infp.ro/fdsnws/event/1/query?format=text&minlat=43.5&maxlat=48.5&minlon=20.0&maxlon=30.0&orderby=time&limit=50'
+    ),
   INFP_POLL_INTERVAL_MS: z.coerce.number().int().min(1000).default(60_000),
   ALERT_MIN_MAGNITUDE_RO: z.coerce.number().min(0).max(10).default(5.0),
   ALERT_WINDOW_HOURS: z.coerce.number().min(0.1).max(168).default(6),

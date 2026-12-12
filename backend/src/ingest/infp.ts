@@ -242,9 +242,7 @@ export async function ingestSeismicEvent(
     distanceToBucharestKm,
     event.depthKm
   );
-  const feltInBucharest =
-    estimatedIntensityBucharest >= config.feltIntensityThreshold ||
-    event.magnitude >= config.alertMinMagnitudeRo;
+  const feltInBucharest = estimatedIntensityBucharest >= config.feltIntensityThreshold;
 
   const meetsAlertCriteria =
     event.magnitude >= config.alertMinMagnitudeRo || feltInBucharest;

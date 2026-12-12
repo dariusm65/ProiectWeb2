@@ -117,6 +117,9 @@ describe('Fail-fast secret validation and idempotent 4-role production seed', ()
       lat: 44.4268,
       lng: 26.1025
     });
+    expect(defaultCfg.infpFeedUrl).toBe(
+      'https://eida-sc3.infp.ro/fdsnws/event/1/query?format=text&minlat=43.5&maxlat=48.5&minlon=20.0&maxlon=30.0&orderby=time&limit=50'
+    );
 
     const overriddenCfg = parseConfig({
       NODE_ENV: 'development',

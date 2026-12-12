@@ -28,7 +28,8 @@ export function makeTestConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     nominatimBaseUrl: 'https://nominatim.openstreetmap.org',
     nominatimUserAgent: 'P39-Bucharest-Test/0.1',
     infpPollEnabled: false,
-    infpFeedUrl: 'https://eida-sc3.infp.ro/fdsnws/event/1/query?format=text&limit=50',
+    infpFeedUrl:
+      'https://eida-sc3.infp.ro/fdsnws/event/1/query?format=text&minlat=43.5&maxlat=48.5&minlon=20.0&maxlon=30.0&orderby=time&limit=50',
     infpPollIntervalMs: 60_000,
     alertMinMagnitudeRo: 5.0,
     alertWindowHours: 6,

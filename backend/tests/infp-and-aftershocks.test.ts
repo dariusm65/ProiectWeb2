@@ -124,6 +124,50 @@ describe('INFP poller, Bucharest distance/felt estimation, and simulated-time af
     expect(Number(countRes.rows[0]?.total)).toBe(1);
   });
 
+  it('sets feltInBucharest only when estimatedIntensityBucharest >= feltIntensityThreshold', async () => {
+    const config = makeTestConfig();
+
+    // Distant M5.2 event (~409 km away in Banat): triggers initial_threshold alert, but NOT felt in Bucharest
+    const distant = await ingestSeismicEvent(
+      pool,
+      {
+        eventId: 'infp-distant-m52',
+        occurredAt: new Date('2026-12-10T11:00:00Z'),
+        magnitude: 5.2,
+        magnitudeType: 'ML',
+        depthKm: 10,
+        lat: 45.75,
+        lng: 21.23,
+        region: 'Banat, Romania'
+      },
+      config
+    );
+    expect(distant.estimatedIntensityBucharest).toBeLessThan(config.feltIntensityThreshold);
+    expect(distant.feltInBucharest).toBe(false);
+    expect(distant.shouldAlert).toBe(true);
+    expect(distant.alertReason).toBe('initial_threshold');
+
+    // Nearby M4.4 event (~20 km from Bucharest): below M5.0, but felt in Bucharest
+    const nearby = await ingestSeismicEvent(
+      pool,
+      {
+        eventId: 'infp-nearby-m44',
+        occurredAt: new Date('2026-12-10T12:00:00Z'),
+        magnitude: 4.4,
+        magnitudeType: 'ML',
+        depthKm: 10,
+        lat: 44.6,
+        lng: 26.15,
+        region: 'Muntenia, Romania'
+      },
+      config
+    );
+    expect(nearby.estimatedIntensityBucharest).toBeGreaterThanOrEqual(config.feltIntensityThreshold);
+    expect(nearby.feltInBucharest).toBe(true);
+    expect(nearby.shouldAlert).toBe(true);
+    expect(nearby.alertReason).toBe('felt_in_bucharest');
+  });
+
   // --- Simulated-time aftershock grouping tests (DOD-03: >= 5 tests) ---
 
   it('[sim-time 1] triggers initial alert for M5.2 root event with parent_event_id = null', async () => {
