@@ -17,7 +17,7 @@ export function LandingPage() {
   };
 
   return (
-    <>
+    <div className="landing-shell">
       <Header activeRoute="landing" />
 
       <main className="landing-container">
@@ -93,6 +93,6 @@ export function LandingPage() {
           <p className="attribution">Sursa datelor: Primăria Municipiului București · DSU</p>
         </section>
       </main>
-    </>
+    </div>
   );
 }

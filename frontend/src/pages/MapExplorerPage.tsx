@@ -446,10 +446,13 @@ export function MapExplorerPage() {
                 </div>
               )}
 
-              {!effectiveLoading &&
-                !effectiveError &&
-                !effectiveEmpty &&
-                buildings.map((building) => (
+              {!effectiveLoading && !effectiveError && !effectiveEmpty && (
+                <>
+                  <p className="card-meta" style={{ margin: '0.125rem 0' }}>
+                    Afișate {buildings.length.toLocaleString('ro-RO')} clădiri geocodate (scor ≥
+                    0,80) · folosește căutarea pentru orice adresă din cele 2.799
+                  </p>
+                  {buildings.map((building) => (
                   <button
                     key={building.id}
                     type="button"
@@ -470,7 +473,9 @@ export function MapExplorerPage() {
                     </div>
                     <span className="card-meta">{formatBuildingMeta(building)}</span>
                   </button>
-                ))}
+                  ))}
+                </>
+              )}
             </div>
           ) : activeBuilding ? (
             <div className="detail-view">
