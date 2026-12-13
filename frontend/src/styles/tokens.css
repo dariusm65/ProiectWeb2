@@ -1,52 +1,173 @@
-/* DS-p39-001 · Semantic light and dark CSS custom property tokens (docs/design/DESIGN.md) */
+/* Seismo Design Tokens — Warm Paper Light Mode Default + Dark Mode (docs/design/DESIGN.md) */
+
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  src: url('/fonts/bricolage-grotesque-700.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('/fonts/plus-jakarta-sans-400-ext.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('/fonts/plus-jakarta-sans-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('/fonts/plus-jakarta-sans-500-ext.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('/fonts/plus-jakarta-sans-500.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('/fonts/plus-jakarta-sans-600-ext.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('/fonts/plus-jakarta-sans-600.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('/fonts/plus-jakarta-sans-700-ext.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('/fonts/plus-jakarta-sans-700.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF, U+FFFD;
+}
 
 :root,
 [data-theme='light'] {
-  --color-bg-canvas: #f8fafc;
+  --color-bg-canvas: #faf8f4;
   --color-bg-surface: #ffffff;
-  --color-bg-subtle: #f1f5f9;
-  --color-text-primary: #0f172a;
-  --color-text-secondary: #334155;
-  --color-text-muted: #475569;
-  --color-border-default: #64748b;
-  --color-border-subtle: #cbd5e1;
-  --color-accent-primary: #1d4ed8;
-  --color-accent-hover: #1e40af;
+  --color-bg-elevated: #f3efe6;
+  --color-bg-subtle: #f3efe6;
+  --color-text-primary: #18181b;
+  --color-text-secondary: #57534e;
+  --color-text-muted: #57534e;
+  --color-border-subtle: #ddd7cb;
+  --color-border-default: #c7bfb0;
+  --color-accent: #e85314;
+  --color-accent-primary: #e85314;
+  --color-accent-hover: #d1460c;
+  --color-btn-accent: #c9430f;
+  --color-btn-accent-hover: #b23a0c;
   --color-accent-on: #ffffff;
-  --color-focus-ring: #1d4ed8;
+  --color-focus-ring: #c9430f;
   --color-status-ok-bg: #dcfce7;
   --color-status-ok-fg: #166534;
-  --color-status-warn-bg: #fef3c7;
-  --color-status-warn-fg: #92400e;
+  --color-status-warn-bg: #5e0b2b;
+  --color-status-warn-fg: #ffffff;
   --color-status-danger-bg: #fee2e2;
   --color-status-danger-fg: #991b1b;
   --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.12);
+  --shadow-overlay: 0 2px 10px rgba(24, 24, 27, 0.08);
+  --color-map-land: #f2efe8;
+  --color-map-park: #e6eae0;
+  --color-map-water: #dce5ec;
+  --color-map-road: #ffffff;
+  --color-map-casing: #d6cfc2;
+  --color-map-minor: #e7e2d8;
+  --color-map-label: #68635b;
+  --color-group-bg: #e7e3da;
+  --color-group-fg: #18181b;
+  --color-group-border: #c7bfb0;
+  --color-urgency-border: #6b7280;
 }
 
 [data-theme='dark'] {
-  --color-bg-canvas: #0f172a;
-  --color-bg-surface: #1e293b;
-  --color-bg-subtle: #273549;
-  --color-text-primary: #f8fafc;
-  --color-text-secondary: #cbd5e1;
-  --color-text-muted: #94a3b8;
-  --color-border-default: #64748b;
-  --color-border-subtle: #334155;
-  --color-accent-primary: #60a5fa;
-  --color-accent-hover: #93c5fd;
-  --color-accent-on: #0f172a;
-  --color-focus-ring: #60a5fa;
+  --color-bg-canvas: #111317;
+  --color-bg-surface: #191c22;
+  --color-bg-elevated: #22262f;
+  --color-bg-subtle: #22262f;
+  --color-text-primary: #f3f4f6;
+  --color-text-secondary: #9ca3af;
+  --color-text-muted: #9ca3af;
+  --color-border-subtle: #2c313d;
+  --color-border-default: #3a4151;
+  --color-accent: #ff6b2b;
+  --color-accent-primary: #ff6b2b;
+  --color-accent-hover: #ff824c;
+  --color-btn-accent: #ff6b2b;
+  --color-btn-accent-hover: #ff824c;
+  --color-accent-on: #121316;
+  --color-focus-ring: #ff824c;
   --color-status-ok-bg: #14532d;
   --color-status-ok-fg: #bbf7d0;
-  --color-status-warn-bg: #78350f;
-  --color-status-warn-fg: #fde68a;
+  --color-status-warn-bg: #5e0b2b;
+  --color-status-warn-fg: #ffffff;
   --color-status-danger-bg: #7f1d1d;
   --color-status-danger-fg: #fecaca;
-  --shadow-card: 0 1px 3px rgba(2, 6, 23, 0.45);
+  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-overlay: 0 4px 14px rgba(0, 0, 0, 0.35);
+  --color-map-land: #141820;
+  --color-map-park: #1a221e;
+  --color-map-water: #16263a;
+  --color-map-road: #202632;
+  --color-map-casing: #2c313d;
+  --color-map-minor: #1b2029;
+  --color-map-label: #9ca3af;
+  --color-group-bg: #2e3036;
+  --color-group-fg: #faf8f4;
+  --color-group-border: #4b5563;
+  --color-urgency-border: #9ca3af;
 }
 
 :root {
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --rs1: #5e0b2b;
+  --rs2: #b3182e;
+  --rs3: #e2566b;
+  --rs4: #f0a0b0;
+  --rs4-fg: #3b0719;
+  --color-risk-consolidated: #1e7b56;
+  --color-risk-unclassified: #78716c;
+
+  --font-display: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --text-xs: 0.75rem;
@@ -55,8 +176,8 @@
   --leading-sm: 1.25rem;
   --text-base: 1rem;
   --leading-base: 1.5rem;
-  --text-lg: 1.25rem;
-  --leading-lg: 1.75rem;
+  --text-lg: 1.125rem;
+  --leading-lg: 1.625rem;
   --text-xl: 1.5rem;
   --leading-xl: 2rem;
 
@@ -68,19 +189,16 @@
   --space-8: 2rem;
   --space-12: 3rem;
 
-  --radius-sm: 0.25rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
+  --radius-control: 10px;
+  --radius-sm: 10px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-modal: 14px;
   --radius-pill: 9999px;
 
-  --border-thin: 0.0625rem;
-  --focus-ring-width: 0.125rem;
+  --control-min-height: 2.5rem;
   --duration-fast: 120ms;
   --duration-normal: 200ms;
-  --control-min-height: 2.75rem;
-
-  --container-narrow: 28rem;
-  --container-wide: 52rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,0 +1,802 @@
+<!doctype html>
+<html lang="ro" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DS-p39-005 · Ghid de siguranță și statistici — Seismo</title>
+    <script>
+      (function () {
+        var t = localStorage.getItem('seismo-theme');
+        document.documentElement.dataset.theme = t === 'dark' || t === 'light' ? t : 'light';
+      })();
+    </script>
+    <style>
+      @font-face {
+        font-family: 'Bricolage Grotesque';
+        src: url('./fonts/bricolage-grotesque-700.woff2') format('woff2');
+        font-weight: 700;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('./fonts/plus-jakarta-sans-400-ext.woff2') format('woff2');
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('./fonts/plus-jakarta-sans-400.woff2') format('woff2');
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF, U+FFFD;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('./fonts/plus-jakarta-sans-500-ext.woff2') format('woff2');
+        font-weight: 500;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('./fonts/plus-jakarta-sans-500.woff2') format('woff2');
+        font-weight: 500;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF, U+FFFD;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('./fonts/plus-jakarta-sans-600-ext.woff2') format('woff2');
+        font-weight: 600;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('./fonts/plus-jakarta-sans-600.woff2') format('woff2');
+        font-weight: 600;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF, U+FFFD;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('./fonts/plus-jakarta-sans-700-ext.woff2') format('woff2');
+        font-weight: 700;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('./fonts/plus-jakarta-sans-700.woff2') format('woff2');
+        font-weight: 700;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF, U+FFFD;
+      }
+      :root,
+      [data-theme='light'] {
+        --color-bg-canvas: #faf8f4;
+        --color-bg-surface: #ffffff;
+        --color-bg-elevated: #f3efe6;
+        --color-text-primary: #18181b;
+        --color-text-secondary: #57534e;
+        --color-border-default: #c7bfb0;
+        --color-border-subtle: #ddd7cb;
+        --color-accent: #e85314;
+        --color-btn-accent: #c9430f;
+        --color-btn-accent-hover: #b0390b;
+        --color-accent-on: #ffffff;
+        --color-focus-ring: #b9481b;
+        --color-status-ok-bg: #e6f4ee;
+        --color-status-ok-fg: #1e7b56;
+      }
+      [data-theme='dark'] {
+        --color-bg-canvas: #111317;
+        --color-bg-surface: #191c22;
+        --color-bg-elevated: #22262f;
+        --color-text-primary: #f3f4f6;
+        --color-text-secondary: #9ca3af;
+        --color-border-default: #5f687a;
+        --color-border-subtle: #2c313d;
+        --color-accent: #ff6b2b;
+        --color-btn-accent: #ff6b2b;
+        --color-btn-accent-hover: #ff824c;
+        --color-accent-on: #121316;
+        --color-focus-ring: #ff6b2b;
+        --color-status-ok-bg: #132a22;
+        --color-status-ok-fg: #34d399;
+      }
+      :root {
+        --font-display: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
+        --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+        --text-xs: 0.75rem;
+        --text-sm: 0.875rem;
+        --text-base: 1rem;
+        --space-2: 0.5rem;
+        --space-3: 0.75rem;
+        --space-4: 1rem;
+        --radius-sm: 10px;
+        --radius-md: 10px;
+        --radius-pill: 9999px;
+        --control-min-height: 2.5rem;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        position: relative;
+        margin: 0;
+        min-height: 100vh;
+        font-family: var(--font-sans);
+        font-weight: 400;
+        font-size: var(--text-base);
+        line-height: 1.55;
+        letter-spacing: normal;
+        word-spacing: 0.12em;
+        background: var(--color-bg-canvas);
+        color: var(--color-text-primary);
+      }
+      a:focus-visible,
+      button:focus-visible {
+        outline: 2px solid var(--color-focus-ring);
+        outline-offset: 2px;
+      }
+      .topbar {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--space-3);
+        padding: 0.625rem var(--space-4);
+        background: var(--color-bg-surface);
+        border-bottom: 1px solid var(--color-border-subtle);
+      }
+      .brand-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.625rem;
+        text-decoration: none;
+        color: var(--color-text-primary);
+      }
+      .brand-title {
+        font-family: var(--font-display);
+        font-weight: 700;
+        font-size: 1.125rem;
+        letter-spacing: -0.02em;
+      }
+      .nav-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 1rem;
+      }
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+      .nav-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--control-min-height);
+        padding: 0 0.125rem;
+        border-bottom: 2px solid transparent;
+        color: var(--color-text-secondary);
+        font-family: var(--font-sans);
+        font-size: var(--text-sm);
+        font-weight: 500;
+        text-decoration: none;
+      }
+      .nav-link[aria-current='page'] {
+        color: var(--color-text-primary);
+        border-bottom-color: var(--color-accent);
+      }
+      .nav-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: var(--control-min-height);
+        padding: 0 var(--space-3);
+        border-radius: var(--radius-md);
+        border: 1px solid var(--color-border-subtle);
+        background: var(--color-bg-surface);
+        color: var(--color-text-primary);
+        font-family: var(--font-sans);
+        font-size: var(--text-sm);
+        font-weight: 500;
+        letter-spacing: normal;
+        word-spacing: 0.12em;
+        text-decoration: none;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      #theme-toggle {
+        min-width: 138px;
+      }
+      .btn-accent {
+        background: var(--color-btn-accent);
+        color: var(--color-accent-on);
+        border-color: transparent;
+        font-weight: 600;
+      }
+      .btn-accent:hover {
+        background: var(--color-btn-accent-hover);
+      }
+      .editorial {
+        max-width: 780px;
+        margin: 0 auto;
+        padding: 2.5rem var(--space-4) 0;
+        display: grid;
+        gap: 3rem;
+      }
+      .skyline-bg {
+        display: block;
+        width: 100%;
+        height: 130px;
+        margin-top: 28px;
+        pointer-events: none;
+        overflow: hidden;
+      }
+      .skyline-bg svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .skyline-lens {
+        fill: rgba(232, 83, 20, 0.11);
+        mix-blend-mode: normal;
+      }
+      .skyline-contour {
+        fill: none;
+        stroke: rgba(232, 83, 20, 0.28);
+        stroke-width: 1.25;
+        stroke-linecap: square;
+        stroke-linejoin: miter;
+      }
+      [data-theme='dark'] .skyline-lens {
+        fill: rgba(255, 107, 43, 0.09);
+        mix-blend-mode: normal;
+      }
+      [data-theme='dark'] .skyline-contour {
+        stroke: rgba(255, 107, 43, 0.22);
+      }
+      /* Guide FIRST (zero scroll during emergency) */
+      .guide-zone {
+        display: grid;
+        gap: 1.75rem;
+        padding-bottom: 2.5rem;
+        border-bottom: 1px solid var(--color-border-subtle);
+      }
+      .guide-head {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--space-3);
+      }
+      .guide-title {
+        margin: 0;
+        font-size: 1.5rem;
+        font-weight: 700;
+      }
+      .guide-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2);
+      }
+      .offline-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.25rem 0.625rem;
+        border-radius: var(--radius-pill);
+        background: var(--color-status-ok-bg);
+        color: var(--color-status-ok-fg);
+        font-size: var(--text-xs);
+        font-weight: 600;
+      }
+      .phase-block {
+        display: grid;
+        gap: 0.75rem;
+        padding-top: 1.25rem;
+        border-top: 1px solid var(--color-border-subtle);
+      }
+      .phase-title {
+        margin: 0;
+        font-size: var(--text-sm);
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        color: var(--color-btn-accent);
+      }
+      .step-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 0.75rem;
+      }
+      .step-item {
+        display: grid;
+        grid-template-columns: 2.25rem minmax(0, 1fr);
+        align-items: baseline;
+        gap: 0.5rem;
+      }
+      .step-num {
+        font-family: var(--font-display);
+        font-weight: 700;
+        font-size: 1.375rem;
+        line-height: 1.2;
+        color: var(--color-text-primary);
+      }
+      .step-text {
+        font-size: 1.1875rem;
+        font-weight: 400;
+        line-height: 1.45;
+      }
+      .guide-source {
+        margin: 0;
+        padding-top: 1rem;
+        border-top: 1px solid var(--color-border-subtle);
+        font-size: var(--text-xs);
+        color: var(--color-text-secondary);
+        text-wrap: balance;
+      }
+      /* Statistics BELOW after 1px horizontal rule */
+      .hero-zone {
+        padding-bottom: 2rem;
+        border-bottom: 1px solid var(--color-border-subtle);
+      }
+      .hero-line {
+        margin: 0;
+        line-height: 1.1;
+      }
+      .hero-number {
+        font-family: var(--font-display);
+        font-weight: 700;
+        font-size: 3.75rem;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+      }
+      .hero-unit {
+        font-size: 1.75rem;
+        font-weight: 400;
+        color: var(--color-text-primary);
+        margin-left: 0.375rem;
+      }
+      .hero-subline {
+        margin: 0.5rem 0 0;
+        font-size: 1.25rem;
+        font-weight: 400;
+        color: var(--color-text-primary);
+      }
+      .hero-detail {
+        margin: 0.75rem 0 0;
+        font-size: var(--text-base);
+        color: var(--color-text-primary);
+      }
+      .hero-detail strong {
+        font-weight: 600;
+      }
+      .hero-meta {
+        margin: 0.75rem 0 0;
+        font-size: var(--text-xs);
+        color: var(--color-text-secondary);
+      }
+      .data-zone {
+        display: grid;
+        gap: 2rem;
+      }
+      .section-heading {
+        margin: 0 0 1rem;
+        font-size: 1.125rem;
+        font-weight: 600;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: var(--text-sm);
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 0.625rem 0.5rem;
+        border-bottom: 1px solid var(--color-border-subtle);
+        font-weight: 400;
+      }
+      th {
+        font-size: var(--text-xs);
+        font-weight: 500;
+        color: var(--color-text-secondary);
+      }
+      .num {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        font-weight: 500;
+      }
+      .risk-rows {
+        display: grid;
+        gap: 0.75rem;
+      }
+      .risk-row {
+        display: grid;
+        grid-template-columns: 12rem minmax(0, 1fr) 4rem;
+        align-items: center;
+        gap: 0.75rem;
+        font-size: var(--text-sm);
+      }
+      .risk-track {
+        height: 4px;
+        border-radius: 4px;
+        background: var(--color-border-subtle);
+        overflow: hidden;
+      }
+      .risk-fill {
+        height: 100%;
+        border-radius: 4px;
+        background: var(--color-text-secondary);
+      }
+      @media (max-width: 639px) {
+        .topbar {
+          padding: 0.5rem 0.75rem;
+          gap: 0.5rem;
+        }
+        .nav-row {
+          width: 100%;
+          justify-content: space-between;
+          gap: 0.5rem;
+        }
+        .nav-links {
+          gap: 0.75rem;
+        }
+        .btn {
+          padding: 0 0.625rem;
+          font-size: var(--text-xs);
+        }
+        .editorial {
+          padding: 1.5rem var(--space-3) 0;
+          gap: 2rem;
+        }
+        .hero-number {
+          font-size: 3rem;
+        }
+        .hero-unit {
+          font-size: 1.375rem;
+        }
+        .risk-row {
+          grid-template-columns: 9.5rem minmax(0, 1fr) 3.25rem;
+          font-size: var(--text-xs);
+        }
+        .step-text {
+          font-size: 1.0625rem;
+        }
+        th,
+        td {
+          padding: 0.5rem 0.25rem;
+          font-size: var(--text-xs);
+        }
+      }
+      @media print {
+        @page {
+          size: A4;
+          margin: 14mm;
+        }
+        body {
+          background: #ffffff !important;
+          color: #18181b !important;
+        }
+        .topbar,
+        .hero-zone,
+        .data-zone,
+        .print-hide,
+        .skyline-bg {
+          display: none !important;
+        }
+        .editorial {
+          max-width: 100%;
+          padding: 0;
+          gap: 0;
+        }
+        .guide-zone {
+          gap: 1rem;
+          border-bottom: none;
+          padding-bottom: 0;
+        }
+        .guide-title {
+          font-size: 1.25rem;
+        }
+        .phase-block {
+          padding-top: 0.75rem;
+          border-top-color: #d1d5db;
+          gap: 0.45rem;
+        }
+        .phase-title {
+          color: #18181b !important;
+        }
+        .step-list {
+          gap: 0.45rem;
+        }
+        .step-num {
+          font-size: 1.125rem;
+          color: #18181b !important;
+        }
+        .step-text {
+          font-size: 1rem;
+          line-height: 1.35;
+          color: #18181b !important;
+        }
+        .guide-source {
+          color: #57534e !important;
+          border-top-color: #d1d5db;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <a href="DS-p39-001.html" class="brand-link">
+        <svg viewBox="0 0 44 44" width="38" height="38" fill="none" aria-hidden="true">
+          <rect width="44" height="44" rx="10" fill="var(--color-accent)" />
+          <circle cx="22" cy="23.5" r="2.4" fill="var(--color-accent-on)" />
+          <path d="M17.5 26.5A5.4 5.4 0 1 1 26.5 26.5" stroke="var(--color-accent-on)" stroke-width="2.2" stroke-linecap="round" />
+          <path d="M13.8 28.5A9.6 9.6 0 1 1 30.2 28.5" stroke="var(--color-accent-on)" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.88" />
+          <path d="M8.7 26.2A13.6 13.6 0 0 1 22 9.9" stroke="var(--color-accent-on)" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.7" />
+          <path d="M25.8 10.5A13.6 13.6 0 0 1 35.3 26.2" stroke="var(--color-accent-on)" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.7" />
+          <path d="M11.2 10.4A17.0 17.0 0 0 1 32.8 10.4" stroke="var(--color-accent-on)" stroke-width="2.1" stroke-linecap="round" stroke-opacity="0.48" />
+        </svg>
+        <span class="brand-title">Seismo</span>
+      </a>
+
+      <nav class="nav-row" aria-label="Navigare principală">
+        <div class="nav-links">
+          <a href="DS-p39-004.html" class="nav-link">Hartă</a>
+          <a href="DS-p39-005.html" class="nav-link" aria-current="page">Ghid</a>
+        </div>
+        <div class="nav-actions">
+          <button type="button" id="theme-toggle" class="btn" onclick="toggleTheme()">Mod întunecat</button>
+          <a href="DS-p39-002.html" class="btn btn-accent">Intră</a>
+        </div>
+      </nav>
+    </header>
+
+    <main class="editorial">
+      <!-- Zone 1 (Top): Large Numbered Safety Guide (Zero Scroll in Emergency) -->
+      <section class="guide-zone" aria-label="Ghid de siguranță la cutremur">
+        <div class="guide-head">
+          <h1 class="guide-title">Ghid de siguranță la cutremur</h1>
+          <div class="guide-actions print-hide">
+            <span class="offline-badge" role="status">Disponibil și fără internet</span>
+            <button type="button" class="btn" onclick="window.print()">Printează ghidul</button>
+          </div>
+        </div>
+
+        <div class="phase-block">
+          <h2 class="phase-title">ÎN TIMPUL CUTREMURULUI</h2>
+          <ol class="step-list">
+            <li class="step-item">
+              <span class="step-num">1.</span>
+              <span class="step-text">Rămâi pe loc. Adăpostește-te sub o masă solidă.</span>
+            </li>
+            <li class="step-item">
+              <span class="step-num">2.</span>
+              <span class="step-text">Protejează-ți capul și gâtul.</span>
+            </li>
+            <li class="step-item">
+              <span class="step-num">3.</span>
+              <span class="step-text">Nu folosi liftul și nu ieși pe scări.</span>
+            </li>
+            <li class="step-item">
+              <span class="step-num">4.</span>
+              <span class="step-text">Stai departe de ferestre și de balcon.</span>
+            </li>
+          </ol>
+        </div>
+
+        <div class="phase-block">
+          <h2 class="phase-title">DUPĂ CUTREMUR</h2>
+          <ol class="step-list">
+            <li class="step-item">
+              <span class="step-num">1.</span>
+              <span class="step-text">Dacă miroase a gaz, nu aprinde flacără și nu folosi întrerupătoare electrice.</span>
+            </li>
+            <li class="step-item">
+              <span class="step-num">2.</span>
+              <span class="step-text">Închide robinetul principal de gaz și deschide ferestrele, dacă e sigur.</span>
+            </li>
+            <li class="step-item">
+              <span class="step-num">3.</span>
+              <span class="step-text">Ieși din clădire doar pe scări, fără lift, și sună la 112 de afară.</span>
+            </li>
+            <li class="step-item">
+              <span class="step-num">4.</span>
+              <span class="step-text">Trimite SMS, nu apela, ca să nu blochezi rețeaua.</span>
+            </li>
+            <li class="step-item">
+              <span class="step-num">5.</span>
+              <span class="step-text">Urmărește anunțurile oficiale (RO-ALERT, DSU / IGSU).</span>
+            </li>
+          </ol>
+        </div>
+
+        <div class="phase-block">
+          <h2 class="phase-title">ÎNAINTE DE CUTREMUR</h2>
+          <ol class="step-list">
+            <li class="step-item">
+              <span class="step-num">1.</span>
+              <span class="step-text">Pregătește rucsacul de urgență al familiei (apă, lanternă, copii ale actelor).</span>
+            </li>
+            <li class="step-item">
+              <span class="step-num">2.</span>
+              <span class="step-text">Fixează mobila grea și bibliotecile de perete.</span>
+            </li>
+            <li class="step-item">
+              <span class="step-num">3.</span>
+              <span class="step-text">Alege locuri sigure în fiecare cameră, departe de ferestre.</span>
+            </li>
+            <li class="step-item">
+              <span class="step-num">4.</span>
+              <span class="step-text">Memorează unde se opresc gazele, apa și curentul.</span>
+            </li>
+          </ol>
+        </div>
+
+        <p class="guide-source">
+          Sursa recomandărilor: DSU / IGSU · fiipregatit.ro · Conținut ghid actualizat la 13 decembrie 2026
+        </p>
+      </section>
+
+      <!-- Zone 2 (Below): Statistics Hero Figure -->
+      <section class="hero-zone" aria-label="Sumar clădiri expertizate">
+        <p class="hero-line">
+          <span class="hero-number">2.799</span>
+          <span class="hero-unit">de clădiri</span>
+        </p>
+        <p class="hero-subline">sunt pe lista Primăriei Capitalei.</p>
+        <p class="hero-detail">Dintre ele, <strong>415</strong> sunt în clasa <strong>RsI</strong>, cea mai ridicată.</p>
+        <p class="hero-meta">Listă actualizată la 12 decembrie 2026 · Sursa: Primăria Municipiului București</p>
+      </section>
+
+      <!-- Zone 3 (Below): Borderless Sector Table & Neutral Risk Bars -->
+      <section class="data-zone" aria-label="Situația pe sectoare și clase de risc">
+        <div>
+          <h2 class="section-heading">Situația pe sectoare</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Sector</th>
+                <th class="num">RsI + RsII</th>
+                <th class="num">Consolidate</th>
+                <th class="num">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Sector 1</td>
+                <td class="num">312</td>
+                <td class="num">44</td>
+                <td class="num">845</td>
+              </tr>
+              <tr>
+                <td>Sector 2</td>
+                <td class="num">184</td>
+                <td class="num">22</td>
+                <td class="num">612</td>
+              </tr>
+              <tr>
+                <td>Sector 3</td>
+                <td class="num">246</td>
+                <td class="num">31</td>
+                <td class="num">728</td>
+              </tr>
+              <tr>
+                <td>Sector 4</td>
+                <td class="num">78</td>
+                <td class="num">11</td>
+                <td class="num">294</td>
+              </tr>
+              <tr>
+                <td>Sect. 5–6</td>
+                <td class="num">78</td>
+                <td class="num">10</td>
+                <td class="num">320</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div>
+          <h2 class="section-heading">Împărțire după clasa de risc</h2>
+          <div class="risk-rows">
+            <div class="risk-row">
+              <span>RsI (cea mai ridicată)</span>
+              <div class="risk-track"><div class="risk-fill" style="width: 37%"></div></div>
+              <span class="num">415</span>
+            </div>
+            <div class="risk-row">
+              <span>RsII</span>
+              <div class="risk-track"><div class="risk-fill" style="width: 43%"></div></div>
+              <span class="num">483</span>
+            </div>
+            <div class="risk-row">
+              <span>RsIII</span>
+              <div class="risk-track"><div class="risk-fill" style="width: 26%"></div></div>
+              <span class="num">298</span>
+            </div>
+            <div class="risk-row">
+              <span>RsIV</span>
+              <div class="risk-track"><div class="risk-fill" style="width: 8%"></div></div>
+              <span class="num">89</span>
+            </div>
+            <div class="risk-row">
+              <span>Urgență U1–U3</span>
+              <div class="risk-track"><div class="risk-fill" style="width: 82%"></div></div>
+              <span class="num">1.124</span>
+            </div>
+            <div class="risk-row">
+              <span>Consolidate</span>
+              <div class="risk-track"><div class="risk-fill" style="width: 14%"></div></div>
+              <span class="num">118</span>
+            </div>
+            <div class="risk-row">
+              <span>Neîncadrate</span>
+              <div class="risk-track"><div class="risk-fill" style="width: 24%"></div></div>
+              <span class="num">272</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="skyline-bg" aria-hidden="true">
+      <svg viewBox="0 0 1440 160" preserveAspectRatio="xMidYMax slice">
+        <path
+          class="skyline-lens"
+          d="M0 74 H88 V56 H142 V36 H198 V56 H234 V82 H352 V46 H468 V92 L508 76 L548 92 V60 H598 V40 H660 V60 H694 V86 H826 V50 H950 V62 H1018 V44 H1074 V82 H1200 V44 H1270 V60 H1338 V76 H1440 V160 H0 Z"
+        />
+        <path
+          class="skyline-contour"
+          d="M0 74 H88 V56 H142 V36 H198 V56 H234 V82 H352 V46 H468 V92 L508 76 L548 92 V60 H598 V40 H660 V60 H694 V86 H826 V50 H950 V62 H1018 V44 H1074 V82 H1200 V44 H1270 V60 H1338 V76 H1440"
+        />
+      </svg>
+    </div>
+
+    <script>
+      function syncThemeUi() {
+        var isDark = document.documentElement.dataset.theme === 'dark';
+        var btn = document.getElementById('theme-toggle');
+        if (btn) {
+          var label = isDark ? 'Mod luminos' : 'Mod întunecat';
+          btn.textContent = label;
+          btn.setAttribute('aria-label', label);
+        }
+      }
+      syncThemeUi();
+      new MutationObserver(syncThemeUi).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-theme']
+      });
+
+      function toggleTheme() {
+        var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+        localStorage.setItem('seismo-theme', next);
+      }
+    </script>
+  </body>
+</html>

@@ -9,6 +9,12 @@ if (!rootElement) {
   throw new Error('Missing #root container');
 }
 
+if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+  });
+}
+
 createRoot(rootElement).render(
   <StrictMode>
     <App />

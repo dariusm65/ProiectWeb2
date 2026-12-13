@@ -6,6 +6,286 @@ export interface SessionUser {
   role: UserRole;
 }
 
+export type RiskCategory =
+  | 'RsI'
+  | 'RsII'
+  | 'RsIII'
+  | 'RsIV'
+  | 'urgency'
+  | 'consolidated'
+  | 'uncategorized';
+
+export interface BuildingItem {
+  id: string;
+  externalKey: string;
+  rawAddress: string;
+  streetAddress: string;
+  normalizedAddress: string;
+  sector: string;
+  sectorNumber: number;
+  buildYear: number | null;
+  heightRegime: string | null;
+  apartmentCount: number | null;
+  assessmentYear: number | null;
+  technicalExpert: string | null;
+  riskCategory: RiskCategory;
+  seismicRiskClass: string | null;
+  consolidationStatus: 'consolidated' | 'in_progress' | 'not_consolidated';
+  previousClassifications: string | null;
+  notes: string | null;
+  lat: number | null;
+  lng: number | null;
+  geocodeConfidence: number | null;
+  geocodeStatus: string;
+}
+
+export interface BuildingDetailResponse {
+  building: BuildingItem;
+  photos: Array<{
+    id: string;
+    filePath: string;
+    caption: string | null;
+    takenAt: string | null;
+    createdAt: string;
+  }>;
+  duplicateGroup: Array<{
+    id: string;
+    externalKey: string;
+    normalizedAddress: string;
+  }>;
+}
+
+export interface StatsSummary {
+  totalBuildings: number;
+  byRiskCategory: Record<string, number>;
+  bySector: Record<string, number>;
+  byConsolidationStatus: Record<string, number>;
+  geocoding: {
+    threshold: number;
+    visibleOnMap: number;
+    confirmed: number;
+    autoMatched: number;
+    pending: number;
+    rejected: number;
+    coveragePercent: number;
+  };
+}
+
+export interface EarthquakeItem {
+  id: string;
+  eventId: string;
+  occurredAt: string;
+  magnitude: number;
+  magnitudeType: string;
+  depthKm: number;
+  lat: number;
+  lng: number;
+  region: string | null;
+  distanceToBucharestKm: number;
+  estimatedIntensityBucharest: number | null;
+  feltInBucharest: boolean;
+  parentEventId: string | null;
+}
+
+export interface AlertPreferences {
+  sector: string;
+  thresholdRule: 'felt_or_5' | 'ro_4_5';
+}
+
+export const OFFLINE_BUILDINGS: BuildingItem[] = [
+  {
+    id: 'offline-1',
+    externalKey: 'AMCCRS-101',
+    rawAddress: 'Calea Victoriei nr. 101',
+    streetAddress: 'Calea Victoriei nr. 101',
+    normalizedAddress: 'Calea Victoriei nr. 101',
+    sector: 'Sector 1',
+    sectorNumber: 1,
+    buildYear: 1938,
+    heightRegime: 'P+6E',
+    apartmentCount: 28,
+    assessmentYear: 2019,
+    technicalExpert: 'Specialist autorizat AMCCRS',
+    riskCategory: 'RsI',
+    seismicRiskClass: 'RsI',
+    consolidationStatus: 'not_consolidated',
+    previousClassifications: 'Urgență U1 (1994)',
+    notes: 'Adresă verificată',
+    lat: 44.4445,
+    lng: 26.0912,
+    geocodeConfidence: 0.96,
+    geocodeStatus: 'confirmed'
+  },
+  {
+    id: 'offline-2',
+    externalKey: 'AMCCRS-14',
+    rawAddress: 'Str. Blănari nr. 14',
+    streetAddress: 'Str. Blănari nr. 14',
+    normalizedAddress: 'Str. Blănari nr. 14',
+    sector: 'Sector 3',
+    sectorNumber: 3,
+    buildYear: 1935,
+    heightRegime: 'P+5E',
+    apartmentCount: 18,
+    assessmentYear: 2018,
+    technicalExpert: 'Specialist autorizat AMCCRS',
+    riskCategory: 'RsII',
+    seismicRiskClass: 'RsII',
+    consolidationStatus: 'not_consolidated',
+    previousClassifications: 'Urgență U2 (1995)',
+    notes: 'Adresă verificată',
+    lat: 44.4322,
+    lng: 26.1011,
+    geocodeConfidence: 0.92,
+    geocodeStatus: 'confirmed'
+  },
+  {
+    id: 'offline-3',
+    externalKey: 'AMCCRS-24',
+    rawAddress: 'Bd. Nicolae Bălcescu nr. 24',
+    streetAddress: 'Bd. Nicolae Bălcescu nr. 24',
+    normalizedAddress: 'Bd. Nicolae Bălcescu nr. 24',
+    sector: 'Sector 1',
+    sectorNumber: 1,
+    buildYear: 1939,
+    heightRegime: 'P+8E',
+    apartmentCount: 42,
+    assessmentYear: 2021,
+    technicalExpert: 'Specialist autorizat AMCCRS',
+    riskCategory: 'consolidated',
+    seismicRiskClass: null,
+    consolidationStatus: 'consolidated',
+    previousClassifications: 'RsI (2001)',
+    notes: 'Consolidată în 2021',
+    lat: 44.4388,
+    lng: 26.1018,
+    geocodeConfidence: 0.95,
+    geocodeStatus: 'confirmed'
+  },
+  {
+    id: 'offline-4',
+    externalKey: 'AMCCRS-204',
+    rawAddress: 'Str. Batiștei nr. 21',
+    streetAddress: 'Str. Batiștei nr. 21',
+    normalizedAddress: 'Str. Batiștei nr. 21',
+    sector: 'Sector 2',
+    sectorNumber: 2,
+    buildYear: 1941,
+    heightRegime: 'P+4E',
+    apartmentCount: 16,
+    assessmentYear: 2017,
+    technicalExpert: 'Specialist autorizat AMCCRS',
+    riskCategory: 'RsIV',
+    seismicRiskClass: 'RsIV',
+    consolidationStatus: 'not_consolidated',
+    previousClassifications: null,
+    notes: 'Adresă verificată',
+    lat: 44.4395,
+    lng: 26.1095,
+    geocodeConfidence: 0.91,
+    geocodeStatus: 'confirmed'
+  },
+  {
+    id: 'offline-5',
+    externalKey: 'AMCCRS-311',
+    rawAddress: 'Calea Moșilor nr. 88',
+    streetAddress: 'Calea Moșilor nr. 88',
+    normalizedAddress: 'Calea Moșilor nr. 88',
+    sector: 'Sector 3',
+    sectorNumber: 3,
+    buildYear: 1936,
+    heightRegime: 'P+3E',
+    apartmentCount: 12,
+    assessmentYear: 1994,
+    technicalExpert: 'Expertiză P100-92',
+    riskCategory: 'urgency',
+    seismicRiskClass: null,
+    consolidationStatus: 'not_consolidated',
+    previousClassifications: 'Urgență U2',
+    notes: 'Încadrare în categorie de urgență U1–U3',
+    lat: 44.4342,
+    lng: 26.1086,
+    geocodeConfidence: 0.89,
+    geocodeStatus: 'auto_matched'
+  },
+  {
+    id: 'offline-6',
+    externalKey: 'AMCCRS-402',
+    rawAddress: 'Șos. Iancului nr. 57',
+    streetAddress: 'Șos. Iancului nr. 57',
+    normalizedAddress: 'Șos. Iancului nr. 57',
+    sector: 'Sector 2',
+    sectorNumber: 2,
+    buildYear: 1962,
+    heightRegime: 'P+7E',
+    apartmentCount: 36,
+    assessmentYear: 2016,
+    technicalExpert: 'Specialist autorizat AMCCRS',
+    riskCategory: 'uncategorized',
+    seismicRiskClass: null,
+    consolidationStatus: 'not_consolidated',
+    previousClassifications: null,
+    notes: 'Neîncadrată în clasă de risc',
+    lat: 44.4418,
+    lng: 26.1285,
+    geocodeConfidence: 0.88,
+    geocodeStatus: 'auto_matched'
+  }
+];
+
+export const OFFLINE_STATS: StatsSummary = {
+  totalBuildings: 2799,
+  byRiskCategory: {
+    RsI: 415,
+    RsII: 483,
+    RsIII: 298,
+    RsIV: 89,
+    urgency: 1124,
+    consolidated: 118,
+    uncategorized: 272
+  },
+  bySector: {
+    'Sector 1': 845,
+    'Sector 2': 612,
+    'Sector 3': 728,
+    'Sector 4': 294,
+    'Sector 5': 195,
+    'Sector 6': 125
+  },
+  byConsolidationStatus: {
+    consolidated: 118,
+    in_progress: 0,
+    not_consolidated: 2681
+  },
+  geocoding: {
+    threshold: 0.8,
+    visibleOnMap: 2519,
+    confirmed: 1420,
+    autoMatched: 1099,
+    pending: 280,
+    rejected: 0,
+    coveragePercent: 90
+  }
+};
+
+export const OFFLINE_EARTHQUAKES: EarthquakeItem[] = [
+  {
+    id: 'offline-eq-1',
+    eventId: 'INFP-2026-1213',
+    occurredAt: new Date(Date.now() - 3 * 3600 * 1000).toISOString(),
+    magnitude: 4.3,
+    magnitudeType: 'ML',
+    depthKm: 132,
+    lat: 45.78,
+    lng: 26.62,
+    region: 'Vrancea',
+    distanceToBucharestKm: 148,
+    estimatedIntensityBucharest: 2.1,
+    feltInBucharest: false,
+    parentEventId: null
+  }
+];
+
 export class ApiError extends Error {
   readonly status: number;
 
@@ -128,4 +408,161 @@ export async function probeRbacTier(
     status: res.status,
     allowed: res.ok
   };
+}
+
+export interface BuildingsQuery {
+  q?: string;
+  riskCategory?: RiskCategory;
+  sector?: number;
+  mapOnly?: boolean;
+  limit?: number;
+}
+
+export async function fetchBuildings(
+  query: BuildingsQuery = {},
+  signal?: AbortSignal
+): Promise<{ total: number; items: BuildingItem[]; offlineFallback: boolean }> {
+  const params = new URLSearchParams();
+  if (query.q) params.set('q', query.q);
+  if (query.riskCategory) params.set('riskCategory', query.riskCategory);
+  if (query.sector) params.set('sector', String(query.sector));
+  if (query.mapOnly) params.set('mapOnly', 'true');
+  params.set('limit', String(query.limit ?? 100));
+
+  try {
+    const res = await fetch(`/api/buildings?${params.toString()}`, {
+      method: 'GET',
+      credentials: 'include',
+      signal
+    });
+    if (!res.ok) {
+      throw new ApiError('Nu am putut încărca lista clădirilor.', res.status);
+    }
+    const data = (await res.json()) as { total: number; items: BuildingItem[] };
+    if (data.items.length === 0 && !query.q && !query.riskCategory && !query.sector) {
+      return { total: OFFLINE_BUILDINGS.length, items: OFFLINE_BUILDINGS, offlineFallback: true };
+    }
+    return { total: data.total, items: data.items, offlineFallback: false };
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw err;
+    }
+    if (err instanceof ApiError && err.status >= 500 && navigator.onLine !== false) {
+      throw err;
+    }
+    const filtered = OFFLINE_BUILDINGS.filter((b) => {
+      if (query.riskCategory && b.riskCategory !== query.riskCategory) return false;
+      if (query.sector && b.sectorNumber !== query.sector) return false;
+      if (query.q) {
+        const needle = query.q.toLowerCase();
+        return b.normalizedAddress.toLowerCase().includes(needle);
+      }
+      return true;
+    });
+    return { total: filtered.length, items: filtered, offlineFallback: true };
+  }
+}
+
+export async function fetchBuildingDetail(
+  id: string,
+  signal?: AbortSignal
+): Promise<BuildingDetailResponse | null> {
+  if (id.startsWith('offline-')) {
+    const match = OFFLINE_BUILDINGS.find((b) => b.id === id) ?? OFFLINE_BUILDINGS[0];
+    if (!match) return null;
+    return { building: match, photos: [], duplicateGroup: [] };
+  }
+  try {
+    const res = await fetch(`/api/buildings/${encodeURIComponent(id)}`, {
+      method: 'GET',
+      credentials: 'include',
+      signal
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as BuildingDetailResponse;
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw err;
+    }
+    const fallback = OFFLINE_BUILDINGS.find((b) => b.id === id);
+    return fallback ? { building: fallback, photos: [], duplicateGroup: [] } : null;
+  }
+}
+
+export async function fetchStatsSummary(signal?: AbortSignal): Promise<{
+  summary: StatsSummary;
+  offlineFallback: boolean;
+}> {
+  try {
+    const res = await fetch('/api/stats/summary', {
+      method: 'GET',
+      credentials: 'include',
+      signal
+    });
+    if (!res.ok) {
+      throw new ApiError('Nu am putut încărca statisticile.', res.status);
+    }
+    const summary = (await res.json()) as StatsSummary;
+    if (summary.totalBuildings === 0) {
+      return { summary: OFFLINE_STATS, offlineFallback: true };
+    }
+    return { summary, offlineFallback: false };
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw err;
+    }
+    return { summary: OFFLINE_STATS, offlineFallback: true };
+  }
+}
+
+export async function fetchLatestEarthquakes(
+  limit = 5,
+  signal?: AbortSignal
+): Promise<{ items: EarthquakeItem[]; offlineFallback: boolean }> {
+  try {
+    const res = await fetch(`/api/earthquakes?limit=${limit}`, {
+      method: 'GET',
+      credentials: 'include',
+      signal
+    });
+    if (!res.ok) {
+      throw new ApiError('Nu am putut încărca datele seismice.', res.status);
+    }
+    const data = (await res.json()) as { items: EarthquakeItem[] };
+    if (data.items.length === 0) {
+      return { items: OFFLINE_EARTHQUAKES, offlineFallback: true };
+    }
+    return { items: data.items, offlineFallback: false };
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw err;
+    }
+    return { items: OFFLINE_EARTHQUAKES, offlineFallback: true };
+  }
+}
+
+const ALERT_PREFS_KEY = 'seismo-alert-prefs';
+
+export function getAlertPreferences(): AlertPreferences {
+  try {
+    const raw = window.localStorage.getItem(ALERT_PREFS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<AlertPreferences>;
+      return {
+        sector: parsed.sector ?? '1',
+        thresholdRule: parsed.thresholdRule === 'ro_4_5' ? 'ro_4_5' : 'felt_or_5'
+      };
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return { sector: '1', thresholdRule: 'felt_or_5' };
+}
+
+export function saveAlertPreferences(prefs: AlertPreferences): void {
+  try {
+    window.localStorage.setItem(ALERT_PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    // ignore storage errors
+  }
 }

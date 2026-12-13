@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from '@playwright/test';
 import { createApp } from '../backend/src/app.js';
 import { BUCHAREST_REFERENCE_CITY, type AppConfig } from '../backend/src/config.js';
@@ -10,8 +10,11 @@ import { createPool } from '../backend/src/db/pool.js';
 import { seedTestRoles } from '../backend/src/seed.js';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const mocksDir = path.join(rootDir, 'docs', 'design', 'mocks');
 const screensDir = path.join(rootDir, 'docs', 'design', 'screens');
 const frontendDist = path.join(rootDir, 'frontend', 'dist');
+
+const MOCK_IDS = ['DS-p39-001', 'DS-p39-002', 'DS-p39-003', 'DS-p39-004', 'DS-p39-005'] as const;
 
 async function assertNoHorizontalOverflow(page: import('@playwright/test').Page, label: string) {
   const overflow = await page.evaluate(() => {
@@ -22,9 +25,68 @@ async function assertNoHorizontalOverflow(page: import('@playwright/test').Page,
   }
 }
 
-async function main(): Promise<void> {
+async function captureMocks(): Promise<void> {
+  fs.mkdirSync(screensDir, { recursive: true });
+  const browser = await chromium.launch();
+  try {
+    for (const id of MOCK_IDS) {
+      const mockPath = path.join(mocksDir, `${id}.html`);
+      if (!fs.existsSync(mockPath)) {
+        throw new Error(`Mock file not found: ${mockPath}`);
+      }
+      const mockUrl = pathToFileURL(mockPath).href;
+
+      for (const theme of ['dark', 'light'] as const) {
+        const context = await browser.newContext({
+          viewport: { width: 1440, height: 900 },
+          colorScheme: theme
+        });
+        const page = await context.newPage();
+        await page.goto(mockUrl, { waitUntil: 'load' });
+        await page.evaluate((t) => {
+          document.documentElement.dataset.theme = t;
+        }, theme);
+        await page.evaluate(() => document.fonts.ready);
+        await page.waitForTimeout(50);
+
+        await assertNoHorizontalOverflow(page, `${id} desktop ${theme}`);
+        await page.screenshot({
+          path: path.join(screensDir, `${id}.${theme}.png`),
+          fullPage: true
+        });
+
+        await page.setViewportSize({ width: 360, height: 800 });
+        await assertNoHorizontalOverflow(page, `${id} mobile ${theme}`);
+
+        if (id === 'DS-p39-004') {
+          await page.setViewportSize({ width: 1440, height: 900 });
+          await page.goto(`${mockUrl}?view=detail`, { waitUntil: 'load' });
+          await page.evaluate((t) => {
+            document.documentElement.dataset.theme = t;
+          }, theme);
+          await page.evaluate(() => document.fonts.ready);
+          await page.waitForTimeout(50);
+          await assertNoHorizontalOverflow(page, `${id}-detail desktop ${theme}`);
+          await page.screenshot({
+            path: path.join(screensDir, `${id}-detail.${theme}.png`),
+            fullPage: true
+          });
+          await page.setViewportSize({ width: 360, height: 800 });
+          await assertNoHorizontalOverflow(page, `${id}-detail mobile ${theme}`);
+        }
+
+        await context.close();
+      }
+    }
+    console.log(`[screenshots] saved ${MOCK_IDS.join(', ')} (plus DS-p39-004-detail) dark/light PNGs to ${screensDir}`);
+  } finally {
+    await browser.close();
+  }
+}
+
+async function captureApp(): Promise<void> {
   if (!fs.existsSync(path.join(frontendDist, 'index.html'))) {
-    throw new Error('frontend/dist not found — run `npm run build` before `npm run screenshots`');
+    throw new Error('frontend/dist not found — run `npm run build` before `SCREENSHOT_SOURCE=app npm run screenshots`');
   }
   fs.mkdirSync(screensDir, { recursive: true });
 
@@ -78,7 +140,7 @@ async function main(): Promise<void> {
 
   const browser = await chromium.launch();
   try {
-    for (const theme of ['light', 'dark'] as const) {
+    for (const theme of ['dark', 'light'] as const) {
       const context = await browser.newContext({
         viewport: { width: 1440, height: 900 },
         colorScheme: theme
@@ -89,7 +151,6 @@ async function main(): Promise<void> {
 
       const page = await context.newPage();
 
-      // DS-p39-002 · Login screen (desktop + mobile overflow check)
       await page.goto(`${baseUrl}/login`, { waitUntil: 'networkidle' });
       await assertNoHorizontalOverflow(page, `DS-p39-002 desktop ${theme}`);
       await page.screenshot({
@@ -101,7 +162,6 @@ async function main(): Promise<void> {
       await assertNoHorizontalOverflow(page, `DS-p39-002 mobile ${theme}`);
       await page.setViewportSize({ width: 1440, height: 900 });
 
-      // Sign in as curator and capture DS-p39-003 · Protected screen
       await page.getByLabel('Email address').fill('curator.screen@p39-bucuresti.local');
       await page.getByLabel('Password').fill('CuratorScreenPassword!2026');
       await page.getByRole('button', { name: 'Sign in' }).click();
@@ -122,11 +182,19 @@ async function main(): Promise<void> {
 
       await context.close();
     }
-    console.log(`[screenshots] saved DS-p39-002 & DS-p39-003 light/dark PNGs to ${screensDir}`);
+    console.log(`[screenshots] saved live app DS-p39-002 & DS-p39-003 dark/light PNGs to ${screensDir}`);
   } finally {
     await browser.close();
     await new Promise<void>((resolve) => server.close(() => resolve()));
     await pool.end();
+  }
+}
+
+async function main(): Promise<void> {
+  if (process.env.SCREENSHOT_SOURCE === 'app') {
+    await captureApp();
+  } else {
+    await captureMocks();
   }
 }
 

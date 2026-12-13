@@ -3,19 +3,32 @@
 # status: draft (mock drawn) | approved (confirmed on the board) | implemented | deprecated (never delete an entry)
 designs:
   - id: DS-p39-001
-    kind: foundation
-    name: Semantic light and dark CSS custom property tokens
-    status: implemented
-    source: frontend/src/styles/tokens.css
+    kind: screen
+    name: Seismo landing page with address search, how-it-works steps, and safety guide link
+    status: approved
+    mock: docs/design/mocks/DS-p39-001.html
+    source: frontend/src/pages/LandingPage.tsx
   - id: DS-p39-002
     kind: screen
-    name: Sign in and create account screen
-    status: implemented
+    name: Centered Primește alerte subscription and sign-in modal over map
+    status: approved
     mock: docs/design/mocks/DS-p39-002.html
-    source: frontend/src/pages/AuthPage.tsx
+    source: frontend/src/components/AlertModal.tsx
   - id: DS-p39-003
     kind: screen
-    name: Protected session and live-DB RBAC verification screen
-    status: implemented
+    name: Centered alert preferences and password recovery modal over map
+    status: approved
     mock: docs/design/mocks/DS-p39-003.html
-    source: frontend/src/pages/ProtectedPage.tsx
+    source: frontend/src/components/AlertPreferencesModal.tsx
+  - id: DS-p39-004
+    kind: screen
+    name: Map-first Bucharest explorer with single-panel master-detail and labeled street map
+    status: approved
+    mock: docs/design/mocks/DS-p39-004.html
+    source: frontend/src/pages/MapExplorerPage.tsx
+  - id: DS-p39-005
+    kind: screen
+    name: Three-zone AMCCRS statistics and A4-printable DSU/IGSU safety guide
+    status: approved
+    mock: docs/design/mocks/DS-p39-005.html
+    source: frontend/src/pages/StatsSafetyPage.tsx

@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="ro" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Seismo · Risc seismic București</title>
+    <script>
+      (function () {
+        var t = localStorage.getItem('seismo-theme');
+        document.documentElement.dataset.theme = t === 'dark' || t === 'light' ? t : 'light';
+      })();
+    </script>
+    <style>
+      @font-face {
+        font-family: 'Bricolage Grotesque';
+        src: url('./fonts/bricolage-grotesque-700.woff2') format('woff2');
+        font-weight: 700;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('./fonts/plus-jakarta-sans-400-ext.woff2') format('woff2');
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('./fonts/plus-jakarta-sans-400.woff2') format('woff2');
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF, U+FFFD;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('./fonts/plus-jakarta-sans-500-ext.woff2') format('woff2');
+        font-weight: 500;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('./fonts/plus-jakarta-sans-500.woff2') format('woff2');
+        font-weight: 500;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF, U+FFFD;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('./fonts/plus-jakarta-sans-600-ext.woff2') format('woff2');
+        font-weight: 600;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('./fonts/plus-jakarta-sans-600.woff2') format('woff2');
+        font-weight: 600;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF, U+FFFD;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('./fonts/plus-jakarta-sans-700-ext.woff2') format('woff2');
+        font-weight: 700;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('./fonts/plus-jakarta-sans-700.woff2') format('woff2');
+        font-weight: 700;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF, U+FFFD;
+      }
+      :root,
+      [data-theme='light'] {
+        --color-bg-canvas: #faf8f4;
+        --color-bg-surface: #ffffff;
+        --color-bg-elevated: #f3efe6;
+        --color-text-primary: #18181b;
+        --color-text-secondary: #57534e;
+        --color-border-default: #c7bfb0;
+        --color-border-subtle: #ddd7cb;
+        --color-accent: #e85314;
+        --color-accent-text: #b9481b;
+        --color-btn-accent: #c9430f;
+        --color-btn-accent-hover: #b0390b;
+        --color-accent-on: #ffffff;
+        --color-focus-ring: #b9481b;
+      }
+      [data-theme='dark'] {
+        --color-bg-canvas: #111317;
+        --color-bg-surface: #191c22;
+        --color-bg-elevated: #22262f;
+        --color-text-primary: #f3f4f6;
+        --color-text-secondary: #9ca3af;
+        --color-border-default: #5f687a;
+        --color-border-subtle: #2c313d;
+        --color-accent: #ff6b2b;
+        --color-accent-text: #ff6b2b;
+        --color-btn-accent: #ff6b2b;
+        --color-btn-accent-hover: #ff824c;
+        --color-accent-on: #121316;
+        --color-focus-ring: #ff6b2b;
+      }
+      :root {
+        --font-display: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
+        --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+        --text-xs: 0.75rem;
+        --text-sm: 0.875rem;
+        --text-base: 1rem;
+        --radius-control: 10px;
+        --control-min-height: 2.5rem;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: var(--font-sans);
+        font-weight: 400;
+        font-size: var(--text-base);
+        line-height: 1.55;
+        letter-spacing: normal;
+        word-spacing: 0.12em;
+        background: var(--color-bg-canvas);
+        color: var(--color-text-primary);
+      }
+      a:focus-visible,
+      button:focus-visible,
+      input:focus-visible {
+        outline: 2px solid var(--color-focus-ring);
+        outline-offset: 2px;
+      }
+      .topbar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.625rem 1rem;
+        background: var(--color-bg-surface);
+        border-bottom: 1px solid var(--color-border-subtle);
+      }
+      .brand-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.625rem;
+        text-decoration: none;
+        color: var(--color-text-primary);
+      }
+      .brand-title {
+        font-family: var(--font-display);
+        font-weight: 700;
+        font-size: 1.125rem;
+        letter-spacing: -0.02em;
+      }
+      .nav-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 1rem;
+      }
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+      .nav-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--control-min-height);
+        padding: 0 0.125rem;
+        border-bottom: 2px solid transparent;
+        color: var(--color-text-secondary);
+        font-family: var(--font-sans);
+        font-size: var(--text-sm);
+        font-weight: 500;
+        text-decoration: none;
+      }
+      .nav-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: var(--control-min-height);
+        padding: 0 0.75rem;
+        border-radius: var(--radius-control);
+        border: 1px solid var(--color-border-subtle);
+        background: var(--color-bg-surface);
+        color: var(--color-text-primary);
+        font-family: var(--font-sans);
+        font-size: var(--text-sm);
+        font-weight: 500;
+        letter-spacing: normal;
+        word-spacing: 0.12em;
+        text-decoration: none;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      #theme-toggle {
+        min-width: 138px;
+      }
+      .btn-accent {
+        background: var(--color-btn-accent);
+        color: var(--color-accent-on);
+        border-color: transparent;
+        font-weight: 600;
+      }
+      .btn-accent:hover {
+        background: var(--color-btn-accent-hover);
+      }
+      .container {
+        max-width: 680px;
+        margin: 0 auto;
+        padding: 3rem 1.5rem 4rem;
+      }
+      .section {
+        padding: 2rem 0;
+        border-bottom: 1px solid var(--color-border-subtle);
+      }
+      .section:first-child {
+        padding-top: 0;
+      }
+      .section:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+      }
+      h1 {
+        margin: 0 0 1.5rem;
+        font-family: var(--font-sans);
+        font-weight: 700;
+        font-size: 1.875rem;
+        line-height: 1.25;
+      }
+      .search-form {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.5rem;
+      }
+      .search-input {
+        width: 100%;
+        min-height: 3rem;
+        padding: 0 0.875rem;
+        border-radius: var(--radius-control);
+        border: 1px solid var(--color-border-default);
+        background: var(--color-bg-surface);
+        color: var(--color-text-primary);
+        font-family: var(--font-sans);
+        font-weight: 400;
+        font-size: var(--text-base);
+      }
+      .search-btn {
+        min-height: 3rem;
+        padding: 0 1.25rem;
+        border-radius: var(--radius-control);
+        border: none;
+        background: var(--color-btn-accent);
+        color: var(--color-accent-on);
+        font-family: var(--font-sans);
+        font-size: var(--text-base);
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .search-btn:hover {
+        background: var(--color-btn-accent-hover);
+      }
+      .meta-line {
+        margin: 0.75rem 0 0;
+        font-size: var(--text-sm);
+        color: var(--color-text-secondary);
+      }
+      .map-link-line {
+        margin: 0.5rem 0 0;
+        font-size: var(--text-sm);
+      }
+      .map-link-line a {
+        color: var(--color-accent-text);
+        font-weight: 600;
+        text-decoration: none;
+      }
+      h2 {
+        margin: 0 0 1.25rem;
+        font-family: var(--font-sans);
+        font-weight: 600;
+        font-size: 1.125rem;
+      }
+      .steps {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 1.25rem;
+      }
+      .step {
+        display: grid;
+        grid-template-columns: 2rem minmax(0, 1fr);
+        align-items: baseline;
+        gap: 0.5rem;
+      }
+      .step-num {
+        font-family: var(--font-display);
+        font-weight: 700;
+        font-size: 1.25rem;
+        color: var(--color-accent);
+      }
+      .step-body {
+        margin: 0;
+        font-size: var(--text-base);
+      }
+      .step-body strong {
+        font-weight: 600;
+      }
+      .step-desc {
+        color: var(--color-text-secondary);
+      }
+      .guide-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 2.75rem;
+        padding: 0 1rem;
+        border-radius: var(--radius-control);
+        border: 1px solid var(--color-border-default);
+        background: var(--color-bg-surface);
+        color: var(--color-text-primary);
+        font-family: var(--font-sans);
+        font-size: var(--text-sm);
+        font-weight: 500;
+        text-decoration: none;
+      }
+      .attribution {
+        margin: 1rem 0 0;
+        font-size: var(--text-xs);
+        color: var(--color-text-secondary);
+      }
+      @media (max-width: 639px) {
+        .topbar {
+          padding: 0.5rem 0.75rem;
+          gap: 0.5rem;
+        }
+        .nav-row {
+          width: 100%;
+          justify-content: space-between;
+          gap: 0.5rem;
+        }
+        .nav-links {
+          gap: 0.75rem;
+        }
+        .btn {
+          padding: 0 0.625rem;
+          font-size: var(--text-xs);
+        }
+        .container {
+          padding: 2rem 16px 3rem;
+        }
+        h1 {
+          font-size: 1.625rem;
+        }
+        .search-form {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <a href="DS-p39-001.html" class="brand-link">
+        <svg viewBox="0 0 44 44" width="38" height="38" fill="none" aria-hidden="true">
+          <rect width="44" height="44" rx="10" fill="var(--color-accent)" />
+          <circle cx="22" cy="23.5" r="2.4" fill="var(--color-accent-on)" />
+          <path d="M17.5 26.5A5.4 5.4 0 1 1 26.5 26.5" stroke="var(--color-accent-on)" stroke-width="2.2" stroke-linecap="round" />
+          <path d="M13.8 28.5A9.6 9.6 0 1 1 30.2 28.5" stroke="var(--color-accent-on)" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.88" />
+          <path d="M8.7 26.2A13.6 13.6 0 0 1 22 9.9" stroke="var(--color-accent-on)" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.7" />
+          <path d="M25.8 10.5A13.6 13.6 0 0 1 35.3 26.2" stroke="var(--color-accent-on)" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.7" />
+          <path d="M11.2 10.4A17.0 17.0 0 0 1 32.8 10.4" stroke="var(--color-accent-on)" stroke-width="2.1" stroke-linecap="round" stroke-opacity="0.48" />
+        </svg>
+        <span class="brand-title">Seismo</span>
+      </a>
+
+      <nav class="nav-row" aria-label="Navigare principală">
+        <div class="nav-links">
+          <a href="DS-p39-004.html" class="nav-link">Hartă</a>
+          <a href="DS-p39-005.html" class="nav-link">Ghid</a>
+        </div>
+        <div class="nav-actions">
+          <button type="button" id="theme-toggle" class="btn" onclick="toggleTheme()">Mod întunecat</button>
+          <a href="DS-p39-002.html" class="btn btn-accent">Intră</a>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container">
+      <section class="section" aria-labelledby="hero-heading">
+        <h1 id="hero-heading">Află dacă blocul tău e pe lista clădirilor cu risc seismic din București.</h1>
+        <form class="search-form" onsubmit="submitSearch(event)">
+          <input
+            id="landing-search"
+            class="search-input"
+            type="search"
+            aria-label="Caută adresa"
+            placeholder="Caută adresa, ex. Calea Victoriei 101"
+          />
+          <button type="submit" class="search-btn">Caută</button>
+        </form>
+        <p class="meta-line">Date de la Primăria Capitalei, actualizate la 12 decembrie 2026.</p>
+        <p class="map-link-line"><a href="DS-p39-004.html">Sau deschide harta Bucureștiului →</a></p>
+      </section>
+
+      <section class="section" aria-labelledby="how-heading">
+        <h2 id="how-heading">Cum funcționează</h2>
+        <ol class="steps">
+          <li class="step">
+            <span class="step-num">1.</span>
+            <p class="step-body">
+              <strong>Cauți adresa</strong> —
+              <span class="step-desc">Vezi dacă clădirea e pe lista oficială, ce clasă de risc are și dacă a fost consolidată.</span>
+            </p>
+          </li>
+          <li class="step">
+            <span class="step-num">2.</span>
+            <p class="step-body">
+              <strong>Citești ce înseamnă</strong> —
+              <span class="step-desc">RsI = risc ridicat, RsIV = risc scăzut. Clasa nu e un verdict asupra clădirii, ci o încadrare preliminară.</span>
+            </p>
+          </li>
+          <li class="step">
+            <span class="step-num">3.</span>
+            <p class="step-body">
+              <strong>Primești alerte (opțional)</strong> —
+              <span class="step-desc">Cont gratuit: email când are loc un cutremur <span style="white-space: nowrap;">≥&nbsp;5,0&nbsp;ML</span> în Vrancea sau resimțit în București, pentru sectorul tău.</span>
+            </p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="section" aria-label="Ghid de siguranță">
+        <a href="DS-p39-005.html" class="guide-btn">Ghid de siguranță, disponibil și fără internet</a>
+        <p class="attribution">Sursa datelor: Primăria Municipiului București · DSU</p>
+      </section>
+    </main>
+
+    <script>
+      function syncThemeUi() {
+        var isDark = document.documentElement.dataset.theme === 'dark';
+        var btn = document.getElementById('theme-toggle');
+        if (btn) {
+          var label = isDark ? 'Mod luminos' : 'Mod întunecat';
+          btn.textContent = label;
+          btn.setAttribute('aria-label', label);
+        }
+      }
+      syncThemeUi();
+      new MutationObserver(syncThemeUi).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-theme']
+      });
+
+      function toggleTheme() {
+        var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+        localStorage.setItem('seismo-theme', next);
+      }
+
+      function submitSearch(e) {
+        e.preventDefault();
+        var q = document.getElementById('landing-search').value.trim();
+        window.location.href = 'DS-p39-004.html?q=' + encodeURIComponent(q);
+      }
+    </script>
+  </body>
+</html>

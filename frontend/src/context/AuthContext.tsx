@@ -31,11 +31,11 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 function detectInitialTheme(): ThemeMode {
-  const saved = window.localStorage.getItem('p39_theme');
+  const saved = window.localStorage.getItem('seismo-theme');
   if (saved === 'light' || saved === 'dark') {
     return saved;
   }
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return 'light';
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -45,7 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    window.localStorage.setItem('p39_theme', theme);
+    window.localStorage.setItem('seismo-theme', theme);
   }, [theme]);
 
   const refreshSession = useCallback(async () => {

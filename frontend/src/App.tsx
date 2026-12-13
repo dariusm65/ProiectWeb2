@@ -1,22 +1,19 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthProvider } from './context/AuthContext';
 import { AuthPage } from './pages/AuthPage';
+import { LandingPage } from './pages/LandingPage';
+import { MapExplorerPage } from './pages/MapExplorerPage';
 import { ProtectedPage } from './pages/ProtectedPage';
-
-function HomeRedirect() {
-  const { user, loading } = useAuth();
-  if (loading) {
-    return null;
-  }
-  return <Navigate to={user ? '/protected' : '/login'} replace />;
-}
+import { StatsSafetyPage } from './pages/StatsSafetyPage';
 
 export function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<HomeRedirect />} />
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/harta" element={<MapExplorerPage />} />
+          <Route path="/ghid" element={<StatsSafetyPage />} />
           <Route path="/login" element={<AuthPage mode="login" />} />
           <Route path="/register" element={<AuthPage mode="register" />} />
           <Route path="/protected" element={<ProtectedPage />} />
