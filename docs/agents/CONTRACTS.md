@@ -11,6 +11,7 @@
 ## Index
 - C-001 · P39 HTTP REST API & OpenAPI (`/api/*`, `/api/docs`) · provided
 - C-008 · Public Read API Endpoints (Buildings, Summary Stats & Seismic Events) · provided
+- C-009 · Felt Intensity Reporting & Alert Subscription API Endpoints · provided
 - C-002 · Official Sibiu Assessed Buildings Dataset (Primăria Municipiului Sibiu / MDLPA) · external · _superseded-by C-006_
 - C-003 · INFP Public Seismic Event Data Feed · external
 - C-004 · OpenStreetMap Nominatim Geocoding & Raster Tiles · external · _superseded-by C-007_
@@ -33,6 +34,11 @@
 - **Confirmed:** 2026-12-12
 - **Interface:** Unauthenticated read-only JSON endpoints documented in OpenAPI (`/api/docs` and `/api/docs.json`) with Zod-validated query parameters: `GET /api/buildings` (diacritic-insensitive `unaccent` + `pg_trgm` search, risk/sector/consolidation filters, and strict `mapOnly` visibility gate `confirmed` OR `auto_matched` with `geocode_confidence >= GEOCODE_CONFIDENCE_THRESHOLD`), `GET /api/buildings/:id` (detail, `duplicateGroup` siblings, `photos`), `GET /api/stats/summary` (counts by risk category, sector, consolidation status, and geocoding coverage), `GET /api/earthquakes` (paginated `seismic_events` with `aftershockCount`), and `GET /api/earthquakes/:id` (event detail, `parentEvent`, `aftershocks`, and `feltReportsCount`).
 - **Evidence:** `D-013`, `D-014`, `D-015` (`docs/agents/DECISIONS.md`).
+
+### C-009 · Felt Intensity Reporting & Alert Subscription API Endpoints
+- **Status:** approved
+- **Interface:** `GET /api/earthquakes/:id/felt` (aggregated `felt_reports` count, average intensity, and map points), `POST /api/earthquakes/:id/felt` (CSRF-protected anonymous or authenticated `1–10` intensity submission deduplicated by `(seismic_event_id, reporter_hash)`), `GET/PUT/DELETE /api/subscriptions/me` (cookie-authenticated + CSRF-protected alert preferences with `preferredSector` and automatic `visitor` → `subscriber` promotion when `isActive = true`), and `GET /api/subscriptions/unsubscribe?token=...`.
+- **Evidence:** `D-001`, `D-002`, `D-010`, `D-014` (`docs/agents/DECISIONS.md`).
 
 ## Consumed
 None — single-repository application (`D-001`).

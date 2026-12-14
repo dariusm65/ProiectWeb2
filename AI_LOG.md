@@ -27,3 +27,12 @@ Ce am primit: agentul a implementat paginile și service worker-ul `frontend/pub
 Ce am respins / corectat și de ce:
 - Am mutat inițializarea temei în `frontend/public/theme-init.js` (`'self'`) și am adăugat precaching dinamic pentru bundle-urile `/assets/` în `sw.js` (cu verificare `res.ok`).
 - Am blocat accesul neautentificat la `AlertPreferencesModal`, am adăugat debounce (`250ms`) + `AbortController` pe căutarea din hartă și am adăugat focus trap + `aria-pressed` / `aria-current` în modale și filtre.
+
+## 2026-12-14 · Pagină de start într-un singur ecran și Slice 2 (cutremure INFP, „Am simțit”, alerte în PostgreSQL)
+Unealta: Antigravity CLI (`agy`, cu sub-agenți paraleli de audit)
+Ce am cerut (pe scurt): încadrarea primei pagini (`/`) într-un singur ecran fără scroll vertical, afișarea numărului de clădiri geocodate pe `/harta`, desenarea și aprobarea machetei `DS-p39-006`, implementarea paginii `/cutremure` cu raportare „Am simțit”, salvarea preferințelor de alertă în PostgreSQL (`/api/subscriptions/me`), trimiterea alertelor prin Nodemailer și adăugarea testelor E2E Playwright.
+Ce am primit: prima pagină a fost reorganizată cu pașii pe 3 coloane (`100dvh`), iar în `DS-p39-006` am corectat înainte de aprobare textul lipit din butonul de temă (`Modîntunecat`) și spațiile înainte de unități (`ML`, `km`). După implementare, sub-agenții de review au semnalat lipsa unui index unic pe `(seismic_event_id, reporter_hash)`, lipsa rate-limiting-ului pe `POST /felt`, interogări N+1 în `mailer.ts` și o reîncărcare redundantă în `EarthquakesPage.tsx`.
+Ce am respins / corectat și de ce:
+- Am adăugat migrarea `004_slice2_indexes_and_constraints.sql` și am trecut `POST /api/earthquakes/:id/felt` pe `INSERT ... ON CONFLICT DO UPDATE` cu rate-limiter și hash bazat doar pe IP (fără `User-Agent`).
+- Am eliminat interogările N+1 din `mailer.ts` (`LEFT JOIN` + `UNNEST`) și am stabilizat efectele din `EarthquakesPage.tsx` / `AlertPreferencesModal.tsx` + contrastul badge-urilor.
+- Am adăugat suita E2E `e2e/slice2-earthquakes.spec.ts` și am verificat toate testele pe PostgreSQL 16.

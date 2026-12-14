@@ -85,6 +85,42 @@ export interface EarthquakeItem {
   estimatedIntensityBucharest: number | null;
   feltInBucharest: boolean;
   parentEventId: string | null;
+  alertSentAt?: string | null;
+  aftershockCount?: number;
+}
+
+export interface EarthquakeDetailResponse {
+  event: EarthquakeItem;
+  parentEvent: EarthquakeItem | null;
+  aftershocks: EarthquakeItem[];
+  feltReportsCount: number;
+}
+
+export interface FeltReportItem {
+  id: string;
+  seismicEventId: string;
+  intensity: number;
+  approxLat: number;
+  approxLng: number;
+  sector: string | null;
+  notes: string | null;
+  createdAt: string;
+}
+
+export interface FeltReportsResponse {
+  total: number;
+  averageIntensity: number | null;
+  reports: FeltReportItem[];
+}
+
+export interface SubscriptionRecord {
+  id: string;
+  email: string;
+  preferredSector: string;
+  minMagnitude: number;
+  notifyFeltInBucharest: boolean;
+  isActive: boolean;
+  updatedAt: string;
 }
 
 export interface AlertPreferences {
@@ -557,6 +593,167 @@ export function getAlertPreferences(): AlertPreferences {
     // ignore storage errors
   }
   return { sector: '1', thresholdRule: 'felt_or_5' };
+}
+
+export async function fetchEarthquakes(
+  query: { minMagnitude?: number; feltOnly?: boolean; rootOnly?: boolean; limit?: number } = {},
+  signal?: AbortSignal
+): Promise<{ total: number; items: EarthquakeItem[]; offlineFallback: boolean }> {
+  const params = new URLSearchParams();
+  if (query.minMagnitude !== undefined) params.set('minMagnitude', String(query.minMagnitude));
+  if (query.feltOnly) params.set('feltOnly', 'true');
+  if (query.rootOnly) params.set('rootOnly', 'true');
+  params.set('limit', String(query.limit ?? 50));
+
+  try {
+    const res = await fetch(`/api/earthquakes?${params.toString()}`, {
+      method: 'GET',
+      credentials: 'include',
+      signal
+    });
+    if (!res.ok) {
+      throw new ApiError(
+        await parseErrorMessage(res, 'Nu am putut încărca lista de cutremure.'),
+        res.status
+      );
+    }
+    const data = (await res.json()) as { total: number; items: EarthquakeItem[] };
+    return { total: data.total, items: data.items, offlineFallback: false };
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw err;
+    }
+    if (err instanceof ApiError && navigator.onLine !== false) {
+      throw err;
+    }
+    return { total: OFFLINE_EARTHQUAKES.length, items: OFFLINE_EARTHQUAKES, offlineFallback: true };
+  }
+}
+
+export async function fetchEarthquakeDetail(
+  id: string,
+  signal?: AbortSignal
+): Promise<EarthquakeDetailResponse> {
+  const res = await fetch(`/api/earthquakes/${encodeURIComponent(id)}`, {
+    method: 'GET',
+    credentials: 'include',
+    signal
+  });
+  if (!res.ok) {
+    throw new ApiError(
+      await parseErrorMessage(res, 'Nu am putut încărca detaliile evenimentului seismic.'),
+      res.status
+    );
+  }
+  return (await res.json()) as EarthquakeDetailResponse;
+}
+
+export async function fetchFeltReports(
+  id: string,
+  signal?: AbortSignal
+): Promise<FeltReportsResponse> {
+  const res = await fetch(`/api/earthquakes/${encodeURIComponent(id)}/felt`, {
+    method: 'GET',
+    credentials: 'include',
+    signal
+  });
+  if (!res.ok) {
+    throw new ApiError(
+      await parseErrorMessage(res, 'Nu am putut încărca rapoartele „Am simțit”.'),
+      res.status
+    );
+  }
+  return (await res.json()) as FeltReportsResponse;
+}
+
+export async function submitFeltReport(
+  id: string,
+  payload: {
+    intensity: number;
+    sector?: 'Sector 1' | 'Sector 2' | 'Sector 3' | 'Sector 4' | 'Sector 5' | 'Sector 6';
+    notes?: string;
+  }
+): Promise<{ updated: boolean; report: FeltReportItem }> {
+  const csrfToken = await fetchCsrfToken();
+  const res = await fetch(`/api/earthquakes/${encodeURIComponent(id)}/felt`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': csrfToken
+    },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) {
+    throw new ApiError(
+      await parseErrorMessage(res, 'Nu am putut trimite raportul „Am simțit”.'),
+      res.status
+    );
+  }
+  return (await res.json()) as { updated: boolean; report: FeltReportItem };
+}
+
+export async function fetchMySubscription(
+  signal?: AbortSignal
+): Promise<{ subscription: SubscriptionRecord | null; role: UserRole }> {
+  const res = await fetch('/api/subscriptions/me', {
+    method: 'GET',
+    credentials: 'include',
+    signal
+  });
+  if (!res.ok) {
+    throw new ApiError(
+      await parseErrorMessage(res, 'Nu am putut încărca preferințele de alertă.'),
+      res.status
+    );
+  }
+  return (await res.json()) as { subscription: SubscriptionRecord | null; role: UserRole };
+}
+
+export async function saveMySubscription(payload: {
+  preferredSector: 'all' | '1' | '2' | '3' | '4' | '5' | '6';
+  minMagnitude: number;
+  notifyFeltInBucharest: boolean;
+  isActive: boolean;
+}): Promise<{ subscription: SubscriptionRecord; role: UserRole }> {
+  const csrfToken = await fetchCsrfToken();
+  const res = await fetch('/api/subscriptions/me', {
+    method: 'PUT',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': csrfToken
+    },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) {
+    throw new ApiError(
+      await parseErrorMessage(res, 'Nu am putut salva preferințele de alertă.'),
+      res.status
+    );
+  }
+  return (await res.json()) as { subscription: SubscriptionRecord; role: UserRole };
+}
+
+export async function deactivateMySubscription(): Promise<{
+  subscription: SubscriptionRecord | null;
+  role: UserRole;
+}> {
+  const csrfToken = await fetchCsrfToken();
+  const res = await fetch('/api/subscriptions/me', {
+    method: 'DELETE',
+    credentials: 'include',
+    headers: {
+      'X-CSRF-Token': csrfToken
+    }
+  });
+  if (!res.ok) {
+    throw new ApiError(
+      await parseErrorMessage(res, 'Nu am putut dezactiva alertele.'),
+      res.status
+    );
+  }
+  return (await res.json()) as { subscription: SubscriptionRecord | null; role: UserRole };
 }
 
 export function saveAlertPreferences(prefs: AlertPreferences): void {

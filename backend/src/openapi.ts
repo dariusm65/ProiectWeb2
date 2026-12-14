@@ -258,6 +258,58 @@ export const openApiSpec = {
         parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
         responses: { '200': { description: 'Seismic event details' }, '404': { description: 'Seismic event not found' } }
       }
+    },
+    '/api/earthquakes/{id}/felt': {
+      get: {
+        summary: 'Get aggregated "Am simțit" citizen felt intensity reports for a seismic event',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: 'Felt intensity reports' }, '404': { description: 'Seismic event not found' } }
+      },
+      post: {
+        summary: 'Submit or update an "Am simțit" felt intensity report (1–10) for a seismic event',
+        security: [{ csrfHeader: [] }],
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: 'Existing report updated' },
+          '201': { description: 'Report created' },
+          '400': { description: 'Invalid payload' },
+          '403': { description: 'Missing or invalid CSRF token' },
+          '404': { description: 'Seismic event not found' }
+        }
+      }
+    },
+    '/api/subscriptions/me': {
+      get: {
+        summary: 'Get current authenticated user alert subscription preferences',
+        security: [{ cookieAuth: [] }],
+        responses: { '200': { description: 'Subscription preferences' }, '401': { description: 'Unauthenticated' } }
+      },
+      put: {
+        summary: 'Create or update alert subscription preferences and promote visitor to subscriber',
+        security: [{ cookieAuth: [], csrfHeader: [] }],
+        responses: {
+          '200': { description: 'Updated subscription preferences' },
+          '400': { description: 'Invalid payload' },
+          '401': { description: 'Unauthenticated' },
+          '403': { description: 'Missing or invalid CSRF token' }
+        }
+      },
+      delete: {
+        summary: 'Deactivate current authenticated user alert subscription',
+        security: [{ cookieAuth: [], csrfHeader: [] }],
+        responses: {
+          '200': { description: 'Subscription deactivated' },
+          '401': { description: 'Unauthenticated' },
+          '403': { description: 'Missing or invalid CSRF token' }
+        }
+      }
+    },
+    '/api/subscriptions/unsubscribe': {
+      get: {
+        summary: 'Deactivate an alert subscription via one-click email unsubscribe token',
+        parameters: [{ name: 'token', in: 'query', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: 'Unsubscribed' }, '400': { description: 'Missing token' }, '404': { description: 'Invalid token' } }
+      }
     }
   }
 } as const;

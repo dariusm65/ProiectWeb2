@@ -1,9 +1,7 @@
 /* global self, caches, fetch, URL */
-const CACHE_NAME = 'seismo-offline-v2';
+const CACHE_NAME = 'seismo-offline-v4';
 const CORE_PRECACHE_URLS = [
   '/',
-  '/ghid',
-  '/harta',
   '/theme-init.js',
   '/fonts/bricolage-grotesque-700.woff2',
   '/fonts/plus-jakarta-sans-400.woff2',
@@ -63,16 +61,14 @@ self.addEventListener('fetch', (event) => {
         .then((res) => {
           if (res.ok) {
             const clone = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(request, clone));
+            caches.open(CACHE_NAME).then((c) => c.put('/', clone));
           }
           return res;
         })
         .catch(async () => {
-          const cached = await caches.match(request, { ignoreSearch: true });
           return (
-            cached ||
-            (await caches.match('/ghid', { ignoreSearch: true })) ||
-            (await caches.match('/', { ignoreSearch: true }))
+            (await caches.match('/', { ignoreSearch: true })) ||
+            (await caches.match(request, { ignoreSearch: true }))
           );
         })
     );

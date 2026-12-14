@@ -14,7 +14,14 @@ const mocksDir = path.join(rootDir, 'docs', 'design', 'mocks');
 const screensDir = path.join(rootDir, 'docs', 'design', 'screens');
 const frontendDist = path.join(rootDir, 'frontend', 'dist');
 
-const MOCK_IDS = ['DS-p39-001', 'DS-p39-002', 'DS-p39-003', 'DS-p39-004', 'DS-p39-005'] as const;
+const MOCK_IDS = [
+  'DS-p39-001',
+  'DS-p39-002',
+  'DS-p39-003',
+  'DS-p39-004',
+  'DS-p39-005',
+  'DS-p39-006'
+] as const;
 
 async function assertNoHorizontalOverflow(page: import('@playwright/test').Page, label: string) {
   const overflow = await page.evaluate(() => {

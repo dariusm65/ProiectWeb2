@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 export interface HeaderProps {
-  activeRoute: 'landing' | 'map' | 'guide';
+  activeRoute: 'landing' | 'map' | 'earthquakes' | 'guide';
   onOpenAuth?: () => void;
 }
 
@@ -65,10 +65,25 @@ export function Header({ activeRoute, onOpenAuth }: HeaderProps) {
 
       <div className="nav-row">
         <nav className="nav-links" aria-label="Navigație principală">
-          <Link to="/harta" className={activeRoute === 'map' ? 'nav-link active' : 'nav-link'}>
+          <Link
+            to="/harta"
+            className={activeRoute === 'map' ? 'nav-link active' : 'nav-link'}
+            aria-current={activeRoute === 'map' ? 'page' : undefined}
+          >
             Hartă
           </Link>
-          <Link to="/ghid" className={activeRoute === 'guide' ? 'nav-link active' : 'nav-link'}>
+          <Link
+            to="/cutremure"
+            className={activeRoute === 'earthquakes' ? 'nav-link active' : 'nav-link'}
+            aria-current={activeRoute === 'earthquakes' ? 'page' : undefined}
+          >
+            Cutremure
+          </Link>
+          <Link
+            to="/ghid"
+            className={activeRoute === 'guide' ? 'nav-link active' : 'nav-link'}
+            aria-current={activeRoute === 'guide' ? 'page' : undefined}
+          >
             Ghid
           </Link>
         </nav>

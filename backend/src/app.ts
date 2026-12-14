@@ -19,6 +19,7 @@ import { createEarthquakesRouter } from './routes/earthquakes.js';
 import { createHealthRouter } from './routes/health.js';
 import { createRbacRouter } from './routes/rbac.js';
 import { createStatsRouter } from './routes/stats.js';
+import { createSubscriptionsRouter } from './routes/subscriptions.js';
 
 export interface AppDependencies {
   pool: pg.Pool;
@@ -95,7 +96,8 @@ export function createApp({ pool, config, staticDir }: AppDependencies): Express
   app.use('/api/rbac', createRbacRouter(pool, config));
   app.use('/api/buildings', createBuildingsRouter(pool, config));
   app.use('/api/stats', createStatsRouter(pool, config));
-  app.use('/api/earthquakes', createEarthquakesRouter(pool));
+  app.use('/api/earthquakes', createEarthquakesRouter(pool, config));
+  app.use('/api/subscriptions', createSubscriptionsRouter(pool, config));
 
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'API endpoint not found.' });

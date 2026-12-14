@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { getAlertPreferences, saveAlertPreferences, type AlertPreferences } from '../api/client';
+import {
+  deactivateMySubscription,
+  fetchMySubscription,
+  getAlertPreferences,
+  saveAlertPreferences,
+  saveMySubscription,
+  type AlertPreferences
+} from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
 export interface AlertPreferencesModalProps {
@@ -7,16 +14,20 @@ export interface AlertPreferencesModalProps {
 }
 
 export function AlertPreferencesModal({ onClose }: AlertPreferencesModalProps) {
-  const { user, logout } = useAuth();
+  const { user, logout, refreshSession } = useAuth();
   const [initialPrefs] = useState<AlertPreferences>(() => getAlertPreferences());
   const [sector, setSector] = useState(initialPrefs.sector);
   const [thresholdRule, setThresholdRule] = useState<AlertPreferences['thresholdRule']>(
     initialPrefs.thresholdRule
   );
+  const [saving, setSaving] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
   const modalRef = useRef<HTMLDivElement>(null);
   const sectorSelectRef = useRef<HTMLSelectElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     const previousFocus = document.activeElement as HTMLElement | null;
@@ -24,7 +35,7 @@ export function AlertPreferencesModal({ onClose }: AlertPreferencesModalProps) {
 
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') {
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key !== 'Tab' || !modalRef.current) return;
@@ -49,11 +60,59 @@ export function AlertPreferencesModal({ onClose }: AlertPreferencesModalProps) {
       window.removeEventListener('keydown', handleKeyDown);
       previousFocus?.focus();
     };
-  }, [onClose]);
+  }, []);
 
-  function handleSave(e: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    if (!user) return;
+    const controller = new AbortController();
+    fetchMySubscription(controller.signal)
+      .then((res) => {
+        if (!res.subscription) return;
+        const sub = res.subscription;
+        const nextSector = sub.isActive ? sub.preferredSector : 'none';
+        const nextRule: AlertPreferences['thresholdRule'] =
+          sub.minMagnitude <= 4.5 && !sub.notifyFeltInBucharest ? 'ro_4_5' : 'felt_or_5';
+        setSector(nextSector);
+        setThresholdRule(nextRule);
+        saveAlertPreferences({ sector: nextSector, thresholdRule: nextRule });
+      })
+      .catch(() => {
+        // Fallback to local preferences if offline
+      });
+    return () => controller.abort();
+  }, [user]);
+
+  async function handleSave(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    setErrorMsg(null);
     saveAlertPreferences({ sector, thresholdRule });
+    if (user) {
+      setSaving(true);
+      try {
+        if (sector === 'none') {
+          await deactivateMySubscription();
+        } else {
+          const validSector = (
+            sector === 'all' || ['1', '2', '3', '4', '5', '6'].includes(sector) ? sector : 'all'
+          ) as 'all' | '1' | '2' | '3' | '4' | '5' | '6';
+          await saveMySubscription({
+            preferredSector: validSector,
+            minMagnitude: thresholdRule === 'ro_4_5' ? 4.5 : 5.0,
+            notifyFeltInBucharest: thresholdRule === 'felt_or_5',
+            isActive: true
+          });
+          await refreshSession();
+        }
+      } catch (err) {
+        setErrorMsg(
+          err instanceof Error ? err.message : 'Nu am putut salva preferințele pe server.'
+        );
+        setSaving(false);
+        return;
+      } finally {
+        setSaving(false);
+      }
+    }
     setSavedNotice(
       sector === 'none'
         ? 'Alertele au fost dezactivate.'
@@ -61,9 +120,22 @@ export function AlertPreferencesModal({ onClose }: AlertPreferencesModalProps) {
     );
   }
 
-  function handleDeactivate() {
+  async function handleDeactivate() {
+    setErrorMsg(null);
     setSector('none');
     saveAlertPreferences({ sector: 'none', thresholdRule });
+    if (user) {
+      setSaving(true);
+      try {
+        await deactivateMySubscription();
+      } catch (err) {
+        setErrorMsg(err instanceof Error ? err.message : 'Nu am putut dezactiva alertele.');
+        setSaving(false);
+        return;
+      } finally {
+        setSaving(false);
+      }
+    }
     setSavedNotice('Alertele au fost dezactivate.');
   }
 
@@ -119,7 +191,12 @@ export function AlertPreferencesModal({ onClose }: AlertPreferencesModalProps) {
           Alege sectorul și pragul pentru notificările pe email la cutremurele din Vrancea.
         </p>
 
-        <form onSubmit={handleSave}>
+        <form onSubmit={(e) => void handleSave(e)}>
+          {errorMsg ? (
+            <p className="modal-desc" role="alert" style={{ color: 'var(--color-status-danger-fg)' }}>
+              {errorMsg}
+            </p>
+          ) : null}
           <div className="field">
             <label htmlFor="pref-sector">Sector preferat</label>
             <select
@@ -157,13 +234,13 @@ export function AlertPreferencesModal({ onClose }: AlertPreferencesModalProps) {
             </select>
           </div>
 
-          <button type="submit" className="submit-btn">
-            Salvează preferințele
+          <button type="submit" className="submit-btn" disabled={saving}>
+            {saving ? 'Se salvează...' : 'Salvează preferințele'}
           </button>
         </form>
 
         <div className="modal-footer">
-          <button type="button" onClick={handleDeactivate}>
+          <button type="button" onClick={() => void handleDeactivate()} disabled={saving}>
             Dezactivează alertele
           </button>
           <button type="button" onClick={() => void handleLogout()}>

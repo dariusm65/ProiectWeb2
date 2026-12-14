@@ -1,4 +1,5 @@
 import type pg from 'pg';
+import { dispatchSeismicAlerts, type MailTransport } from '../alerts/mailer.js';
 import type { AppConfig } from '../config.js';
 
 export interface ParsedInfpEvent {
@@ -229,7 +230,8 @@ export function parseInfpFeed(payload: unknown): ParsedInfpEvent[] {
 export async function ingestSeismicEvent(
   pool: pg.Pool,
   event: ParsedInfpEvent,
-  config: AppConfig
+  config: AppConfig,
+  options: { mailTransport?: MailTransport | null; skipAlertDispatch?: boolean } = {}
 ): Promise<IngestSeismicEventResult> {
   const distanceToBucharestKm = haversineKm(
     event.lat,
@@ -381,7 +383,7 @@ export async function ingestSeismicEvent(
     ]
   );
 
-  return {
+  const result: IngestSeismicEventResult = {
     id: inserted.rows[0]!.id,
     eventId: event.eventId,
     inserted: true,
@@ -392,12 +394,27 @@ export async function ingestSeismicEvent(
     shouldAlert,
     alertReason
   };
+
+  if (result.shouldAlert && !options.skipAlertDispatch) {
+    try {
+      await dispatchSeismicAlerts(pool, config, result, event, options.mailTransport);
+    } catch (err) {
+      if (config.nodeEnv !== 'test') {
+        console.warn(
+          '[p39-alerts] dispatch warning:',
+          err instanceof Error ? err.message : String(err)
+        );
+      }
+    }
+  }
+
+  return result;
 }
 
 export async function pollInfpOnce(
   pool: pg.Pool,
   config: AppConfig,
-  options: { fetchFn?: typeof fetch } = {}
+  options: { fetchFn?: typeof fetch; mailTransport?: MailTransport | null } = {}
 ): Promise<PollInfpResult> {
   if (!config.infpFeedUrl) {
     return { ok: true, fetchedCount: 0, ingestedCount: 0, insertedCount: 0 };
@@ -422,7 +439,9 @@ export async function pollInfpOnce(
     let ingestedCount = 0;
     let insertedCount = 0;
     for (const event of events) {
-      const res = await ingestSeismicEvent(pool, event, config);
+      const res = await ingestSeismicEvent(pool, event, config, {
+        mailTransport: options.mailTransport
+      });
       ingestedCount += 1;
       if (res.inserted) {
         insertedCount += 1;

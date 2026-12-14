@@ -32,3 +32,9 @@ designs:
     status: approved
     mock: docs/design/mocks/DS-p39-005.html
     source: frontend/src/pages/StatsSafetyPage.tsx
+  - id: DS-p39-006
+    kind: screen
+    name: Vrancea seismic events list and event detail with Am simțit intensity reporting and felt map
+    status: implemented
+    mock: docs/design/mocks/DS-p39-006.html
+    source: frontend/src/pages/EarthquakesPage.tsx

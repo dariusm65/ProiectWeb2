@@ -1,0 +1,933 @@
+<!doctype html>
+<html lang="ro" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DS-p39-006 · Cutremure Vrancea &amp; Am simțit — Seismo</title>
+    <script>
+      (function () {
+        var t = localStorage.getItem('seismo-theme');
+        document.documentElement.dataset.theme = t === 'dark' || t === 'light' ? t : 'light';
+      })();
+    </script>
+    <style>
+      @font-face {
+        font-family: 'Bricolage Grotesque';
+        src: url('./fonts/bricolage-grotesque-700.woff2') format('woff2');
+        font-weight: 700;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('./fonts/plus-jakarta-sans-400-ext.woff2') format('woff2');
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('./fonts/plus-jakarta-sans-400.woff2') format('woff2');
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF, U+FFFD;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('./fonts/plus-jakarta-sans-500-ext.woff2') format('woff2');
+        font-weight: 500;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('./fonts/plus-jakarta-sans-500.woff2') format('woff2');
+        font-weight: 500;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF, U+FFFD;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('./fonts/plus-jakarta-sans-600-ext.woff2') format('woff2');
+        font-weight: 600;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('./fonts/plus-jakarta-sans-600.woff2') format('woff2');
+        font-weight: 600;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF, U+FFFD;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('./fonts/plus-jakarta-sans-700-ext.woff2') format('woff2');
+        font-weight: 700;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('./fonts/plus-jakarta-sans-700.woff2') format('woff2');
+        font-weight: 700;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF, U+FFFD;
+      }
+
+      :root,
+      [data-theme='light'] {
+        --color-bg-canvas: #faf8f4;
+        --color-bg-surface: #ffffff;
+        --color-bg-elevated: #f3efe6;
+        --color-text-primary: #18181b;
+        --color-text-secondary: #57534e;
+        --color-border-default: #c7bfb0;
+        --color-border-subtle: #ddd7cb;
+        --color-accent: #e85314;
+        --color-btn-accent: #c9430f;
+        --color-btn-accent-hover: #b0390b;
+        --color-accent-on: #ffffff;
+        --color-accent-text: #b9481b;
+        --color-focus-ring: #b9481b;
+        --color-status-ok-bg: #e6f4ee;
+        --color-status-ok-fg: #1e7b56;
+        --color-status-warn-bg: #fef3c7;
+        --color-status-warn-fg: #854d0e;
+        --color-status-danger-bg: #fce8ec;
+        --color-status-danger-fg: #b3182e;
+        --rs1: #5e0b2b;
+        --rs2: #b3182e;
+        --rs3: #e2566b;
+        --rs4: #f0a0b0;
+        --color-map-land: #f2efe8;
+        --color-map-park: #e6eae0;
+        --color-map-water: #dce5ec;
+        --color-map-road: #ffffff;
+        --color-map-casing: #d6cfc2;
+        --color-map-label: #68635b;
+      }
+      [data-theme='dark'] {
+        --color-bg-canvas: #111317;
+        --color-bg-surface: #191c22;
+        --color-bg-elevated: #22262f;
+        --color-text-primary: #f3f4f6;
+        --color-text-secondary: #9ca3af;
+        --color-border-default: #5f687a;
+        --color-border-subtle: #2c313d;
+        --color-accent: #ff6b2b;
+        --color-btn-accent: #ff6b2b;
+        --color-btn-accent-hover: #ff824c;
+        --color-accent-on: #121316;
+        --color-accent-text: #ff6b2b;
+        --color-focus-ring: #ff6b2b;
+        --color-status-ok-bg: #132a22;
+        --color-status-ok-fg: #34d399;
+        --color-status-warn-bg: #2d2411;
+        --color-status-warn-fg: #eab308;
+        --color-status-danger-bg: #33171b;
+        --color-status-danger-fg: #f05252;
+        --rs1: #5e0b2b;
+        --rs2: #b3182e;
+        --rs3: #e2566b;
+        --rs4: #f0a0b0;
+        --color-map-land: #141820;
+        --color-map-park: #1a221e;
+        --color-map-water: #16263a;
+        --color-map-road: #202632;
+        --color-map-casing: #2c313d;
+        --color-map-label: #9ca3af;
+      }
+      :root {
+        --font-display: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
+        --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        --space-1: 0.25rem;
+        --space-2: 0.5rem;
+        --space-3: 0.75rem;
+        --space-4: 1rem;
+        --space-6: 1.5rem;
+        --space-8: 2rem;
+        --radius-control: 10px;
+        --radius-lg: 12px;
+        --radius-pill: 9999px;
+        --control-min-height: 2.75rem;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: var(--font-sans);
+        font-size: 1rem;
+        line-height: 1.5;
+        word-spacing: 0.12em;
+        background: var(--color-bg-canvas);
+        color: var(--color-text-primary);
+      }
+      a:focus-visible,
+      button:focus-visible,
+      select:focus-visible,
+      textarea:focus-visible {
+        outline: 2px solid var(--color-focus-ring);
+        outline-offset: 2px;
+      }
+      .tabular {
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Topbar matching DS-p39-005 / Header.tsx */
+      .topbar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--space-3);
+        padding: var(--space-3) var(--space-6);
+        border-bottom: 1px solid var(--color-border-subtle);
+        background: var(--color-bg-surface);
+      }
+      .brand-link {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-3);
+        text-decoration: none;
+        color: var(--color-text-primary);
+      }
+      .brand-title {
+        font-family: var(--font-display);
+        font-size: 1.35rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      .nav-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-4);
+      }
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: var(--space-4);
+      }
+      .nav-link {
+        text-decoration: none;
+        color: var(--color-text-secondary);
+        font-weight: 500;
+        font-size: 0.9375rem;
+        padding: 0.4rem 0.2rem;
+        border-bottom: 2px solid transparent;
+      }
+      .nav-link.active {
+        color: var(--color-text-primary);
+        font-weight: 600;
+        border-bottom-color: var(--color-accent);
+      }
+      .nav-actions {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+      }
+      .btn {
+        min-height: var(--control-min-height);
+        padding: 0 0.95rem;
+        border-radius: var(--radius-control);
+        border: 1px solid var(--color-border-default);
+        background: var(--color-bg-surface);
+        color: var(--color-text-primary);
+        font-family: var(--font-sans);
+        font-size: 0.875rem;
+        font-weight: 600;
+        word-spacing: 0.12em;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4rem;
+      }
+      .btn:hover {
+        background: var(--color-bg-elevated);
+      }
+      .btn-accent {
+        background: var(--color-btn-accent);
+        border-color: var(--color-btn-accent);
+        color: var(--color-accent-on);
+      }
+      .btn-accent:hover {
+        background: var(--color-btn-accent-hover);
+      }
+
+      /* Page shell */
+      .page-wrap {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: var(--space-6);
+      }
+      .page-head {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: var(--space-4);
+        margin-bottom: var(--space-6);
+      }
+      .page-title {
+        margin: 0;
+        font-size: 1.625rem;
+        font-weight: 700;
+        line-height: 1.25;
+      }
+      .page-subtitle {
+        margin: 0.35rem 0 0;
+        color: var(--color-text-secondary);
+        font-size: 0.9375rem;
+      }
+      .state-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2);
+      }
+      .chip {
+        min-height: 2.75rem;
+        padding: 0 0.85rem;
+        border-radius: var(--radius-control);
+        border: 1px solid var(--color-border-default);
+        background: var(--color-bg-surface);
+        color: var(--color-text-primary);
+        font-family: var(--font-sans);
+        font-size: 0.8125rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .chip[aria-pressed='true'] {
+        background: var(--color-btn-accent);
+        border-color: var(--color-btn-accent);
+        color: var(--color-accent-on);
+      }
+
+      /* Master-detail workspace */
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(310px, 410px) minmax(0, 1fr);
+        gap: var(--space-6);
+        align-items: start;
+      }
+      .panel {
+        background: var(--color-bg-surface);
+        border: 1px solid var(--color-border-subtle);
+        border-radius: var(--radius-lg);
+        padding: var(--space-4);
+      }
+      .panel-title {
+        margin: 0 0 var(--space-3);
+        font-size: 1.0625rem;
+        font-weight: 700;
+      }
+
+      /* Filter bar */
+      .filter-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2);
+        margin-bottom: var(--space-4);
+      }
+      .event-list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3);
+      }
+      .event-card {
+        width: 100%;
+        text-align: left;
+        padding: var(--space-3);
+        border-radius: var(--radius-control);
+        border: 1px solid var(--color-border-subtle);
+        background: var(--color-bg-canvas);
+        color: var(--color-text-primary);
+        cursor: pointer;
+        font-family: var(--font-sans);
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+      }
+      .event-card:hover {
+        background: var(--color-bg-elevated);
+      }
+      .event-card[aria-current='true'] {
+        border-color: var(--color-accent);
+        background: var(--color-bg-elevated);
+        box-shadow: inset 3px 0 0 var(--color-accent);
+      }
+      .event-card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--space-2);
+      }
+      .mag-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.2rem 0.6rem;
+        border-radius: var(--radius-pill);
+        font-size: 0.8125rem;
+        font-weight: 700;
+        color: #ffffff;
+        background: var(--rs2);
+      }
+      .mag-pill.moderate {
+        background: var(--rs3);
+      }
+      .mag-pill.minor {
+        background: var(--color-text-secondary);
+      }
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.2rem 0.6rem;
+        border-radius: var(--radius-pill);
+        font-size: 0.75rem;
+        font-weight: 600;
+      }
+      .status-pill.ok {
+        background: var(--color-status-ok-bg);
+        color: var(--color-status-ok-fg);
+      }
+      .status-pill.warn {
+        background: var(--color-status-warn-bg);
+        color: var(--color-status-warn-fg);
+      }
+      .status-pill.danger {
+        background: var(--color-status-danger-bg);
+        color: var(--color-status-danger-fg);
+      }
+      .event-region {
+        font-weight: 600;
+        font-size: 0.9375rem;
+      }
+      .event-meta {
+        font-size: 0.8125rem;
+        color: var(--color-text-secondary);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.65rem;
+      }
+
+      /* Detail column */
+      .detail-stack {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-4);
+      }
+      .detail-header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: var(--space-3);
+      }
+      .detail-title {
+        margin: 0;
+        font-size: 1.35rem;
+        font-weight: 700;
+      }
+      .metrics-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: var(--space-3);
+        margin-top: var(--space-4);
+      }
+      .metric-box {
+        background: var(--color-bg-canvas);
+        border: 1px solid var(--color-border-subtle);
+        border-radius: var(--radius-control);
+        padding: var(--space-3);
+      }
+      .metric-label {
+        font-size: 0.75rem;
+        color: var(--color-text-secondary);
+        font-weight: 500;
+      }
+      .metric-value {
+        margin-top: 0.2rem;
+        font-size: 1.125rem;
+        font-weight: 700;
+      }
+
+      /* Map card */
+      .map-frame {
+        border: 1px solid var(--color-border-subtle);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        background: var(--color-map-land);
+      }
+      .map-svg {
+        display: block;
+        width: 100%;
+        height: 260px;
+      }
+      .map-legend {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--space-2);
+        padding: var(--space-2) var(--space-3);
+        background: var(--color-bg-elevated);
+        border-top: 1px solid var(--color-border-subtle);
+        font-size: 0.75rem;
+        color: var(--color-text-secondary);
+      }
+
+      /* Aftershock sequence */
+      .aftershock-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+      }
+      .aftershock-item {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--space-2);
+        padding: 0.6rem 0.75rem;
+        border-radius: var(--radius-control);
+        background: var(--color-bg-canvas);
+        border: 1px solid var(--color-border-subtle);
+        font-size: 0.875rem;
+      }
+
+      /* Am simtit form */
+      .intensity-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: var(--space-2);
+        margin: var(--space-3) 0;
+      }
+      .intensity-btn {
+        min-height: 2.75rem;
+        padding: 0.35rem 0.25rem;
+        border-radius: var(--radius-control);
+        border: 1px solid var(--color-border-default);
+        background: var(--color-bg-canvas);
+        color: var(--color-text-primary);
+        font-family: var(--font-sans);
+        font-size: 0.875rem;
+        font-weight: 700;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+      .intensity-btn small {
+        font-size: 0.6875rem;
+        font-weight: 500;
+        color: var(--color-text-secondary);
+      }
+      .intensity-btn[aria-pressed='true'] {
+        background: var(--color-btn-accent);
+        border-color: var(--color-btn-accent);
+        color: var(--color-accent-on);
+      }
+      .intensity-btn[aria-pressed='true'] small {
+        color: var(--color-accent-on);
+      }
+      .form-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-3);
+        margin-bottom: var(--space-3);
+      }
+      .field label {
+        display: block;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        margin-bottom: 0.35rem;
+      }
+      .field select,
+      .field input {
+        width: 100%;
+        min-height: var(--control-min-height);
+        padding: 0.5rem 0.75rem;
+        border-radius: var(--radius-control);
+        border: 1px solid var(--color-border-default);
+        background: var(--color-bg-surface);
+        color: var(--color-text-primary);
+        font-family: var(--font-sans);
+        font-size: 0.9375rem;
+      }
+
+      /* State banners (empty, loading, error, success) */
+      .notice {
+        padding: var(--space-3) var(--space-4);
+        border-radius: var(--radius-control);
+        border: 1px solid var(--color-border-subtle);
+        font-size: 0.875rem;
+        margin-bottom: var(--space-3);
+      }
+      .notice.ok {
+        background: var(--color-status-ok-bg);
+        color: var(--color-status-ok-fg);
+      }
+      .notice.danger {
+        background: var(--color-status-danger-bg);
+        color: var(--color-status-danger-fg);
+      }
+      .notice.warn {
+        background: var(--color-status-warn-bg);
+        color: var(--color-status-warn-fg);
+      }
+      .skeleton {
+        height: 4.5rem;
+        border-radius: var(--radius-control);
+        background: var(--color-bg-elevated);
+        border: 1px solid var(--color-border-subtle);
+      }
+      .hidden {
+        display: none !important;
+      }
+
+      @media (max-width: 960px) {
+        .workspace {
+          grid-template-columns: 1fr;
+        }
+        .metrics-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 600px) {
+        .topbar {
+          padding: var(--space-3) var(--space-4);
+        }
+        .page-wrap {
+          padding: var(--space-4);
+        }
+        .intensity-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .form-row {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <a href="#list" class="brand-link">
+        <svg viewBox="0 0 44 44" width="36" height="36" fill="none" aria-hidden="true">
+          <rect width="44" height="44" rx="10" fill="var(--color-accent)" />
+          <circle cx="22" cy="23.5" r="2.4" fill="var(--color-accent-on)" />
+          <path d="M17.5 26.5A5.4 5.4 0 1 1 26.5 26.5" stroke="var(--color-accent-on)" stroke-width="2.2" stroke-linecap="round" />
+          <path d="M13.8 28.5A9.6 9.6 0 1 1 30.2 28.5" stroke="var(--color-accent-on)" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.88" />
+          <path d="M8.7 26.2A13.6 13.6 0 0 1 22 9.9" stroke="var(--color-accent-on)" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.7" />
+          <path d="M25.8 10.5A13.6 13.6 0 0 1 35.3 26.2" stroke="var(--color-accent-on)" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.7" />
+          <path d="M11.2 10.4A17.0 17.0 0 0 1 32.8 10.4" stroke="var(--color-accent-on)" stroke-width="2.1" stroke-linecap="round" stroke-opacity="0.48" />
+        </svg>
+        <span class="brand-title">Seismo</span>
+      </a>
+
+      <div class="nav-row">
+        <nav class="nav-links" aria-label="Navigație principală">
+          <a href="#harta" class="nav-link">Hartă</a>
+          <a href="#cutremure" class="nav-link active">Cutremure</a>
+          <a href="#ghid" class="nav-link">Ghid</a>
+        </nav>
+        <div class="nav-actions">
+          <button type="button" id="theme-toggle" class="btn">Mod întunecat</button>
+          <button type="button" class="btn btn-accent">Preferințe</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="page-wrap">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">Cutremure Vrancea și România</h1>
+          <p class="page-subtitle">
+            Monitorizare INFP în timp real, distanță față de București (44,4268, 26,1025) și rapoarte „Am simțit”.
+          </p>
+        </div>
+        <div class="state-bar" role="group" aria-label="Previzualizare stări UI">
+          <button type="button" class="chip" data-state="normal" aria-pressed="true">Normal</button>
+          <button type="button" class="chip" data-state="loading" aria-pressed="false">Încărcare</button>
+          <button type="button" class="chip" data-state="empty" aria-pressed="false">Gol</button>
+          <button type="button" class="chip" data-state="error" aria-pressed="false">Eroare</button>
+        </div>
+      </div>
+
+      <div id="state-loading" class="panel hidden" aria-live="polite">
+        <p class="panel-title">Se încarcă evenimentele seismice...</p>
+        <div class="detail-stack">
+          <div class="skeleton"></div>
+          <div class="skeleton"></div>
+        </div>
+      </div>
+
+      <div id="state-empty" class="panel hidden">
+        <p class="panel-title">Niciun cutremur nu corespunde filtrelor</p>
+        <p class="page-subtitle">Resetează filtrele pentru a vedea toate evenimentele recente din catalogul INFP.</p>
+      </div>
+
+      <div id="state-error" class="notice danger hidden" role="alert">
+        Nu am putut încărca datele seismice INFP. Verifică conexiunea și reîncearcă.
+      </div>
+
+      <div id="workspace-normal" class="workspace">
+        <!-- Left column: /cutremure list -->
+        <section class="panel" aria-label="Listă evenimente seismice">
+          <h2 class="panel-title">Evenimente recente (INFP)</h2>
+          <div class="filter-row" role="group" aria-label="Filtre cutremure">
+            <button type="button" class="chip" aria-pressed="true">Toate (4)</button>
+            <button type="button" class="chip" aria-pressed="false">≥ 4,0 ML</button>
+            <button type="button" class="chip" aria-pressed="false">Resimțite</button>
+          </div>
+
+          <div class="event-list">
+            <button type="button" class="event-card" aria-current="true">
+              <div class="event-card-top">
+                <span class="mag-pill tabular">5,2&nbsp;ML</span>
+                <span class="status-pill ok">Alertă trimisă · 2 replici</span>
+              </div>
+              <div class="event-region">Zona seismică Vrancea, Vrancea</div>
+              <div class="event-meta tabular">
+                <span>14 dec 2026, 09:42</span>
+                <span>Adâncime 125&nbsp;km</span>
+                <span>156,4&nbsp;km de București</span>
+              </div>
+            </button>
+
+            <button type="button" class="event-card" aria-current="false">
+              <div class="event-card-top">
+                <span class="mag-pill moderate tabular">4,1&nbsp;ML</span>
+                <span class="status-pill warn">Resimțit ușor</span>
+              </div>
+              <div class="event-region">Zona seismică Vrancea, Buzău</div>
+              <div class="event-meta tabular">
+                <span>12 dec 2026, 22:18</span>
+                <span>Adâncime 138&nbsp;km</span>
+                <span>132,0&nbsp;km de București</span>
+              </div>
+            </button>
+
+            <button type="button" class="event-card" aria-current="false">
+              <div class="event-card-top">
+                <span class="mag-pill minor tabular">2,8&nbsp;ML</span>
+                <span class="status-pill">Sub prag</span>
+              </div>
+              <div class="event-region">Zona seismică Făgăraș-Câmpulung</div>
+              <div class="event-meta tabular">
+                <span>11 dec 2026, 04:05</span>
+                <span>Adâncime 12&nbsp;km</span>
+                <span>148,7&nbsp;km de București</span>
+              </div>
+            </button>
+          </div>
+        </section>
+
+        <!-- Right column: /cutremure/:id detail + Am simtit -->
+        <div class="detail-stack">
+          <section class="panel" aria-label="Detaliu eveniment seismic">
+            <div class="detail-header">
+              <div>
+                <h2 class="detail-title">5,2 ML · Zona seismică Vrancea</h2>
+                <p class="page-subtitle tabular">
+                  14 dec 2026, 09:42 UTC · ID INFP: infp-2026-vr-001
+                </p>
+              </div>
+              <span class="status-pill ok">Resimțit în București</span>
+            </div>
+
+            <div class="metrics-grid tabular">
+              <div class="metric-box">
+                <div class="metric-label">Distanță București</div>
+                <div class="metric-value">156,4 km</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Adâncime focală</div>
+                <div class="metric-value">125,0 km</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Intensitate estimată</div>
+                <div class="metric-value">4,1 EMS</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Rapoarte „Am simțit”</div>
+                <div class="metric-value" id="felt-count">34</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Epicenter & Felt Intensity Map -->
+          <section class="panel" aria-label="Hartă epicentru și intensitate resimțită">
+            <h3 class="panel-title">Hartă epicentru și intensitate resimțită în București</h3>
+            <div class="map-frame">
+              <svg class="map-svg" viewBox="0 0 720 260" role="img" aria-label="Hartă schematică epicentru Vrancea și intensități pe sectoarele Bucureștiului">
+                <rect width="720" height="260" fill="var(--color-map-land)" />
+                <path d="M0 190 Q240 165 440 195 T720 175 L720 260 L0 260 Z" fill="var(--color-map-park)" opacity="0.65" />
+                <path d="M120 220 Q280 205 420 218 T610 195" fill="none" stroke="var(--color-map-water)" stroke-width="10" stroke-linecap="round" />
+                <path d="M80 40 L650 230" stroke="var(--color-map-casing)" stroke-width="2" stroke-dasharray="6 5" />
+                <!-- Epicenter Vrancea -->
+                <circle cx="575" cy="68" r="28" fill="var(--rs2)" fill-opacity="0.16" />
+                <circle cx="575" cy="68" r="14" fill="var(--rs2)" fill-opacity="0.32" />
+                <circle cx="575" cy="68" r="7" fill="var(--rs2)" stroke="#ffffff" stroke-width="2" />
+                <text x="488" y="45" fill="var(--color-text-primary)" font-size="12" font-weight="700" font-family="Plus Jakarta Sans">Epicentru Vrancea (5,2 ML)</text>
+                <!-- Distance label -->
+                <rect x="335" y="106" width="96" height="22" rx="11" fill="var(--color-bg-surface)" stroke="var(--color-border-default)" />
+                <text x="383" y="121" text-anchor="middle" fill="var(--color-text-primary)" font-size="11" font-weight="600" font-family="Plus Jakarta Sans">156,4 km</text>
+                <!-- Bucharest felt intensity clusters -->
+                <circle cx="210" cy="182" r="36" fill="var(--color-accent)" fill-opacity="0.14" stroke="var(--color-accent)" stroke-width="1.5" />
+                <circle cx="195" cy="172" r="12" fill="var(--color-btn-accent)" />
+                <text x="195" y="176" text-anchor="middle" fill="var(--color-accent-on)" font-size="11" font-weight="700" font-family="Plus Jakarta Sans">14</text>
+                <circle cx="228" cy="190" r="11" fill="var(--rs3)" />
+                <text x="228" y="194" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="700" font-family="Plus Jakarta Sans">9</text>
+                <circle cx="182" cy="198" r="10" fill="var(--rs4)" />
+                <text x="182" y="202" text-anchor="middle" fill="#3b0719" font-size="10" font-weight="700" font-family="Plus Jakarta Sans">6</text>
+                <text x="210" y="236" text-anchor="middle" fill="var(--color-text-primary)" font-size="12" font-weight="700" font-family="Plus Jakarta Sans">București (44,4268, 26,1025)</text>
+              </svg>
+              <div class="map-legend">
+                <span>Tile-uri OpenStreetMap + strat intensitate „Am simțit”</span>
+                <span>© OpenStreetMap contributors</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Aftershock sequence -->
+          <section class="panel" aria-label="Secvența de replici">
+            <h3 class="panel-title">Secvența de replici (fereastră 6h / rază 50 km)</h3>
+            <ul class="aftershock-list tabular">
+              <li class="aftershock-item">
+                <span><strong>3,4&nbsp;ML</strong> · 14 dec 2026, 11:10 UTC · Adâncime 118&nbsp;km</span>
+                <span class="status-pill warn">Alertă suprimată (&lt; +0,5&nbsp;ML)</span>
+              </li>
+              <li class="aftershock-item">
+                <span><strong>5,8&nbsp;ML</strong> · 14 dec 2026, 13:05 UTC · Adâncime 122&nbsp;km</span>
+                <span class="status-pill danger">Escaladare alertă (+0,6&nbsp;ML)</span>
+              </li>
+            </ul>
+          </section>
+
+          <!-- Am simtit form -->
+          <section class="panel" aria-label="Formular Am simțit">
+            <h3 class="panel-title">Am simțit acest cutremur</h3>
+            <p class="page-subtitle">
+              Raportul tău anonim sau asociat contului ajută la cartografierea intensității resimțite în București.
+            </p>
+
+            <div id="felt-success" class="notice ok hidden" role="status">
+              Raportul tău (intensitate <strong id="felt-saved-val">4</strong>/10) a fost înregistrat pentru acest eveniment.
+            </div>
+
+            <form id="felt-form">
+              <div class="intensity-grid" role="group" aria-label="Scală intensitate 1–10">
+                <button type="button" class="intensity-btn" data-val="1" aria-pressed="false">1<small>Abia simțit</small></button>
+                <button type="button" class="intensity-btn" data-val="2" aria-pressed="false">2<small>Foarte slab</small></button>
+                <button type="button" class="intensity-btn" data-val="3" aria-pressed="false">3<small>Slab</small></button>
+                <button type="button" class="intensity-btn" data-val="4" aria-pressed="true">4<small>Moderat</small></button>
+                <button type="button" class="intensity-btn" data-val="5" aria-pressed="false">5<small>Puternic</small></button>
+                <button type="button" class="intensity-btn" data-val="6" aria-pressed="false">6<small>Foarte puternic</small></button>
+                <button type="button" class="intensity-btn" data-val="7" aria-pressed="false">7<small>Avarii ușoare</small></button>
+                <button type="button" class="intensity-btn" data-val="8" aria-pressed="false">8<small>Sever</small></button>
+                <button type="button" class="intensity-btn" data-val="9" aria-pressed="false">9<small>Distructiv</small></button>
+                <button type="button" class="intensity-btn" data-val="10" aria-pressed="false">10<small>Devastator</small></button>
+              </div>
+
+              <div class="form-row">
+                <div class="field">
+                  <label for="felt-sector">Sector / zonă aproximativă</label>
+                  <select id="felt-sector">
+                    <option value="Sector 1">Sector 1</option>
+                    <option value="Sector 2">Sector 2</option>
+                    <option value="Sector 3" selected>Sector 3</option>
+                    <option value="Sector 4">Sector 4</option>
+                    <option value="Sector 5">Sector 5</option>
+                    <option value="Sector 6">Sector 6</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="felt-notes">Observații scurte (opțional)</label>
+                  <input id="felt-notes" type="text" placeholder="Ex: etaj 6, s-a mișcat lustra" />
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-accent">Trimite raportul „Am simțit”</button>
+            </form>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      (function () {
+        var toggle = document.getElementById('theme-toggle');
+        function syncThemeLabel() {
+          var isDark = document.documentElement.dataset.theme === 'dark';
+          toggle.textContent = isDark ? 'Mod luminos' : 'Mod întunecat';
+        }
+        syncThemeLabel();
+        toggle.addEventListener('click', function () {
+          var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+          document.documentElement.dataset.theme = next;
+          localStorage.setItem('seismo-theme', next);
+          syncThemeLabel();
+        });
+
+        var stateButtons = document.querySelectorAll('[data-state]');
+        var workspace = document.getElementById('workspace-normal');
+        var loading = document.getElementById('state-loading');
+        var empty = document.getElementById('state-empty');
+        var error = document.getElementById('state-error');
+
+        stateButtons.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var target = btn.getAttribute('data-state');
+            stateButtons.forEach(function (b) {
+              b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+            });
+            workspace.classList.toggle('hidden', target !== 'normal');
+            loading.classList.toggle('hidden', target !== 'loading');
+            empty.classList.toggle('hidden', target !== 'empty');
+            error.classList.toggle('hidden', target !== 'error');
+          });
+        });
+
+        var selectedIntensity = '4';
+        var intensityBtns = document.querySelectorAll('.intensity-btn');
+        intensityBtns.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            selectedIntensity = btn.getAttribute('data-val') || '4';
+            intensityBtns.forEach(function (b) {
+              b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+            });
+          });
+        });
+
+        var form = document.getElementById('felt-form');
+        var successBox = document.getElementById('felt-success');
+        var savedVal = document.getElementById('felt-saved-val');
+        var countEl = document.getElementById('felt-count');
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          savedVal.textContent = selectedIntensity;
+          successBox.classList.remove('hidden');
+          countEl.textContent = String(Number(countEl.textContent || '34') + 1);
+        });
+      })();
+    </script>
+  </body>
+</html>

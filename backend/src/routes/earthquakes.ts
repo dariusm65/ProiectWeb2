@@ -1,6 +1,11 @@
-import { Router } from 'express';
+import crypto from 'node:crypto';
+import { Router, type RequestHandler } from 'express';
 import type pg from 'pg';
 import { z } from 'zod';
+import { parseSessionCookie, SESSION_COOKIE_NAME } from '../auth/cookies.js';
+import type { AppConfig } from '../config.js';
+import { createDbAuthRateLimiter } from '../middleware/rateLimit.js';
+import { validateBody } from '../middleware/validate.js';
 
 const listEarthquakesQuerySchema = z.object({
   minMagnitude: z.coerce.number().min(0).max(10).optional(),
@@ -55,8 +60,55 @@ function mapEventRow(row: SeismicEventRow) {
   };
 }
 
-export function createEarthquakesRouter(pool: pg.Pool): Router {
+const SECTOR_CENTROIDS: Record<string, { lat: number; lng: number }> = {
+  'Sector 1': { lat: 44.462, lng: 26.075 },
+  'Sector 2': { lat: 44.451, lng: 26.132 },
+  'Sector 3': { lat: 44.419, lng: 26.142 },
+  'Sector 4': { lat: 44.395, lng: 26.112 },
+  'Sector 5': { lat: 44.405, lng: 26.065 },
+  'Sector 6': { lat: 44.435, lng: 26.035 }
+};
+
+const feltReportSchema = z.object({
+  intensity: z.number().int().min(1).max(10),
+  sector: z
+    .enum(['Sector 1', 'Sector 2', 'Sector 3', 'Sector 4', 'Sector 5', 'Sector 6'])
+    .optional(),
+  approxLat: z.number().min(43.5).max(48.5).optional(),
+  approxLng: z.number().min(20.0).max(30.0).optional(),
+  notes: z.string().trim().max(240).optional()
+});
+
+interface FeltReportRow {
+  id: string;
+  seismic_event_id: string;
+  user_id: string | null;
+  intensity: number;
+  approx_lat: number;
+  approx_lng: number;
+  sector: string | null;
+  notes: string | null;
+  created_at: Date;
+}
+
+function mapFeltRow(row: FeltReportRow) {
+  return {
+    id: row.id,
+    seismicEventId: row.seismic_event_id,
+    intensity: row.intensity,
+    approxLat: row.approx_lat,
+    approxLng: row.approx_lng,
+    sector: row.sector,
+    notes: row.notes,
+    createdAt: row.created_at.toISOString()
+  };
+}
+
+export function createEarthquakesRouter(pool: pg.Pool, config?: AppConfig): Router {
   const router = Router();
+  const feltRateLimit: RequestHandler = config
+    ? createDbAuthRateLimiter(pool, config)
+    : (_req, _res, next) => next();
 
   router.get('/', async (req, res, next) => {
     try {
@@ -168,6 +220,119 @@ export function createEarthquakesRouter(pool: pg.Pool): Router {
         parentEvent: parentRes.rows[0] ? mapEventRow(parentRes.rows[0]) : null,
         aftershocks: aftershocksRes.rows.map(mapEventRow),
         feltReportsCount: Number(feltCountRes.rows[0]?.total ?? 0)
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get('/:id/felt', async (req, res, next) => {
+    try {
+      const rawId = req.params.id.trim();
+      const isUuid = z.string().uuid().safeParse(rawId).success;
+      const eventRes = await pool.query<{ id: string }>(
+        `SELECT id FROM seismic_events WHERE ${isUuid ? 'id = $1' : 'event_id = $1'}`,
+        [rawId]
+      );
+      const eventRow = eventRes.rows[0];
+      if (!eventRow) {
+        res.status(404).json({ error: 'Seismic event not found.' });
+        return;
+      }
+
+      const reportsRes = await pool.query<FeltReportRow>(
+        `SELECT id, seismic_event_id, user_id, intensity, approx_lat, approx_lng, sector, notes, created_at
+         FROM felt_reports
+         WHERE seismic_event_id = $1
+         ORDER BY created_at DESC
+         LIMIT 500`,
+        [eventRow.id]
+      );
+
+      const reports = reportsRes.rows.map(mapFeltRow);
+      const total = reports.length;
+      const averageIntensity =
+        total > 0
+          ? Number(
+              (reports.reduce((acc, r) => acc + r.intensity, 0) / total).toFixed(1)
+            )
+          : null;
+
+      res.status(200).json({
+        total,
+        averageIntensity,
+        reports
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/:id/felt', feltRateLimit, validateBody(feltReportSchema), async (req, res, next) => {
+    try {
+      const rawId = String(req.params.id ?? '').trim();
+      const isUuid = z.string().uuid().safeParse(rawId).success;
+      const eventRes = await pool.query<{ id: string }>(
+        `SELECT id FROM seismic_events WHERE ${isUuid ? 'id = $1' : 'event_id = $1'}`,
+        [rawId]
+      );
+      const eventRow = eventRes.rows[0];
+      if (!eventRow) {
+        res.status(404).json({ error: 'Seismic event not found.' });
+        return;
+      }
+
+      let userId: string | null = null;
+      if (config) {
+        const parsedCookie = parseSessionCookie(
+          req.cookies?.[SESSION_COOKIE_NAME] as string | undefined,
+          config.sessionSecret
+        );
+        if (parsedCookie) {
+          const sessRes = await pool.query<{ user_id: string }>(
+            `SELECT user_id FROM sessions WHERE token_hash = $1 AND expires_at > NOW() LIMIT 1`,
+            [parsedCookie.tokenHash]
+          );
+          userId = sessRes.rows[0]?.user_id ?? null;
+        }
+      }
+
+      const body = req.body as z.infer<typeof feltReportSchema>;
+      const centroid = body.sector ? SECTOR_CENTROIDS[body.sector] : undefined;
+      const approxLat = body.approxLat ?? centroid?.lat ?? 44.4268;
+      const approxLng = body.approxLng ?? centroid?.lng ?? 26.1025;
+      const sector = body.sector ?? null;
+      const notes = body.notes && body.notes.length > 0 ? body.notes : null;
+
+      const rawFingerprint = userId
+        ? `user:${userId}`
+        : `anon:${req.ip ?? 'unknown'}`;
+      const reporterHash = crypto
+        .createHmac('sha256', config?.sessionSecret ?? 'p39-felt-anon-salt')
+        .update(rawFingerprint)
+        .digest('hex');
+
+      const upserted = await pool.query<FeltReportRow & { is_new: boolean }>(
+        `INSERT INTO felt_reports (
+           seismic_event_id, user_id, intensity, approx_lat, approx_lng, sector, notes, reporter_hash
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         ON CONFLICT (seismic_event_id, reporter_hash) WHERE reporter_hash IS NOT NULL
+         DO UPDATE SET
+           intensity = EXCLUDED.intensity,
+           approx_lat = EXCLUDED.approx_lat,
+           approx_lng = EXCLUDED.approx_lng,
+           sector = EXCLUDED.sector,
+           notes = EXCLUDED.notes,
+           user_id = COALESCE(EXCLUDED.user_id, felt_reports.user_id)
+         RETURNING id, seismic_event_id, user_id, intensity, approx_lat, approx_lng, sector, notes, created_at,
+                   (xmax = 0) AS is_new`,
+        [eventRow.id, userId, body.intensity, approxLat, approxLng, sector, notes, reporterHash]
+      );
+
+      const savedRow = upserted.rows[0]!;
+      res.status(savedRow.is_new ? 201 : 200).json({
+        updated: !savedRow.is_new,
+        report: mapFeltRow(savedRow)
       });
     } catch (err) {
       next(err);
