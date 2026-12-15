@@ -103,6 +103,18 @@ export function createApp({ pool, config, staticDir }: AppDependencies): Express
     res.status(404).json({ error: 'API endpoint not found.' });
   });
 
+  const resolvedUploadsDir = path.resolve(config.uploadsDir);
+  fs.mkdirSync(resolvedUploadsDir, { recursive: true });
+  app.use(
+    '/uploads',
+    express.static(resolvedUploadsDir, {
+      fallthrough: true,
+      setHeaders: (res) => {
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+      }
+    })
+  );
+
   const resolvedStaticDir = staticDir ?? resolveDefaultFrontendDist();
   if (resolvedStaticDir && fs.existsSync(resolvedStaticDir)) {
     app.use(express.static(resolvedStaticDir));

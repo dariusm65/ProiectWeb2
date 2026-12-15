@@ -37,22 +37,56 @@ export interface BuildingItem {
   lng: number | null;
   geocodeConfidence: number | null;
   geocodeStatus: string;
+  normalizedStreet?: string;
+  numberStart?: number | null;
+  numberEnd?: number | null;
+  manualOverride?: boolean;
+  duplicateGroupKey?: string | null;
+  duplicateStatus?: 'none' | 'candidate' | 'confirmed_distinct';
+  reviewNotes?: string | null;
+}
+
+export interface BuildingPhotoItem {
+  id: string;
+  url: string;
+  filePath: string;
+  caption: string | null;
+  mimeType?: string;
+  fileSizeBytes?: number;
+  takenAt: string | null;
+  createdAt: string;
 }
 
 export interface BuildingDetailResponse {
   building: BuildingItem;
-  photos: Array<{
-    id: string;
-    filePath: string;
-    caption: string | null;
-    takenAt: string | null;
-    createdAt: string;
-  }>;
+  photos: BuildingPhotoItem[];
   duplicateGroup: Array<{
     id: string;
     externalKey: string;
     normalizedAddress: string;
   }>;
+}
+
+export interface ReviewQueueItem extends BuildingItem {
+  duplicateGroup: Array<{
+    id: string;
+    externalKey: string;
+    normalizedAddress: string;
+    geocodeStatus: string;
+    geocodeConfidence: number | null;
+  }>;
+}
+
+export interface ReviewQueueResponse {
+  page: number;
+  limit: number;
+  total: number;
+  summary: {
+    geocodePending: number;
+    duplicateCandidates: number;
+    totalPending: number;
+  };
+  items: ReviewQueueItem[];
 }
 
 export interface StatsSummary {
@@ -762,4 +796,83 @@ export function saveAlertPreferences(prefs: AlertPreferences): void {
   } catch {
     // ignore storage errors
   }
+}
+
+export async function fetchReviewQueue(
+  params: { filter?: 'all' | 'geocode' | 'duplicate'; page?: number; limit?: number } = {},
+  signal?: AbortSignal
+): Promise<ReviewQueueResponse> {
+  const qs = new URLSearchParams();
+  if (params.filter) qs.set('filter', params.filter);
+  if (params.page) qs.set('page', String(params.page));
+  if (params.limit) qs.set('limit', String(params.limit));
+  const res = await fetch(`/api/buildings/review-queue?${qs.toString()}`, {
+    method: 'GET',
+    credentials: 'include',
+    signal
+  });
+  if (!res.ok) {
+    throw new ApiError(
+      await parseErrorMessage(res, 'Nu s-a putut încărca lista de verificare. Reîncearcă.'),
+      res.status
+    );
+  }
+  return (await res.json()) as ReviewQueueResponse;
+}
+
+export async function patchBuildingGeocode(
+  buildingId: string,
+  payload: {
+    geocodeStatus: 'confirmed' | 'rejected';
+    lat?: number | null;
+    lng?: number | null;
+    duplicateStatus?: 'none' | 'candidate' | 'confirmed_distinct';
+    reviewNotes?: string | null;
+  }
+): Promise<{ building: BuildingItem }> {
+  const csrfToken = await fetchCsrfToken();
+  const res = await fetch(`/api/buildings/${encodeURIComponent(buildingId)}/geocode`, {
+    method: 'PATCH',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': csrfToken
+    },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) {
+    throw new ApiError(
+      await parseErrorMessage(res, 'Nu am putut salva decizia pentru această clădire.'),
+      res.status
+    );
+  }
+  return (await res.json()) as { building: BuildingItem };
+}
+
+export async function uploadBuildingPhoto(
+  buildingId: string,
+  file: File,
+  caption?: string
+): Promise<{ photo: BuildingPhotoItem }> {
+  const csrfToken = await fetchCsrfToken();
+  const formData = new FormData();
+  formData.append('photo', file);
+  if (caption && caption.trim().length > 0) {
+    formData.append('caption', caption.trim());
+  }
+  const res = await fetch(`/api/buildings/${encodeURIComponent(buildingId)}/photos`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      'X-CSRF-Token': csrfToken
+    },
+    body: formData
+  });
+  if (!res.ok) {
+    throw new ApiError(
+      await parseErrorMessage(res, 'Nu am putut încărca fotografia. Verifică formatul și dimensiunea.'),
+      res.status
+    );
+  }
+  return (await res.json()) as { photo: BuildingPhotoItem };
 }

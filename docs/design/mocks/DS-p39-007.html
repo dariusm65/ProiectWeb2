@@ -1,0 +1,834 @@
+<!doctype html>
+<html lang="ro" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DS-p39-007 · Coada de verificare curatori — Seismo</title>
+    <script>
+      (function () {
+        var t = localStorage.getItem('seismo-theme');
+        document.documentElement.dataset.theme = t === 'dark' || t === 'light' ? t : 'light';
+      })();
+    </script>
+    <style>
+      @font-face {
+        font-family: 'Bricolage Grotesque';
+        src: url('./fonts/bricolage-grotesque-700.woff2') format('woff2');
+        font-weight: 700;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('./fonts/plus-jakarta-sans-400-ext.woff2') format('woff2');
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('./fonts/plus-jakarta-sans-400.woff2') format('woff2');
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF, U+FFFD;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('./fonts/plus-jakarta-sans-500-ext.woff2') format('woff2');
+        font-weight: 500;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('./fonts/plus-jakarta-sans-500.woff2') format('woff2');
+        font-weight: 500;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF, U+FFFD;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('./fonts/plus-jakarta-sans-600-ext.woff2') format('woff2');
+        font-weight: 600;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('./fonts/plus-jakarta-sans-600.woff2') format('woff2');
+        font-weight: 600;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF, U+FFFD;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('./fonts/plus-jakarta-sans-700-ext.woff2') format('woff2');
+        font-weight: 700;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('./fonts/plus-jakarta-sans-700.woff2') format('woff2');
+        font-weight: 700;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF, U+FFFD;
+      }
+
+      :root,
+      [data-theme='light'] {
+        --color-bg-canvas: #faf8f4;
+        --color-bg-surface: #ffffff;
+        --color-bg-elevated: #f3efe6;
+        --color-text-primary: #18181b;
+        --color-text-secondary: #57534e;
+        --color-border-default: #c7bfb0;
+        --color-border-subtle: #ddd7cb;
+        --color-accent: #e85314;
+        --color-btn-accent: #c9430f;
+        --color-btn-accent-hover: #b0390b;
+        --color-accent-on: #ffffff;
+        --color-accent-text: #b9481b;
+        --color-focus-ring: #b9481b;
+        --color-status-ok-bg: #e6f4ee;
+        --color-status-ok-fg: #1e7b56;
+        --color-status-warn-bg: #fef3c7;
+        --color-status-warn-fg: #854d0e;
+        --color-status-danger-bg: #fce8ec;
+        --color-status-danger-fg: #b3182e;
+        --rs1: #5e0b2b;
+        --rs2: #b3182e;
+        --rs3: #e2566b;
+        --rs4: #f0a0b0;
+      }
+
+      [data-theme='dark'] {
+        --color-bg-canvas: #111317;
+        --color-bg-surface: #191c22;
+        --color-bg-elevated: #22262f;
+        --color-text-primary: #f3f4f6;
+        --color-text-secondary: #9ca3af;
+        --color-border-default: #5f687a;
+        --color-border-subtle: #2c313d;
+        --color-accent: #ff6b2b;
+        --color-btn-accent: #ff6b2b;
+        --color-btn-accent-hover: #ff824c;
+        --color-accent-on: #121316;
+        --color-accent-text: #ff6b2b;
+        --color-focus-ring: #ff6b2b;
+        --color-status-ok-bg: #132a22;
+        --color-status-ok-fg: #34d399;
+        --color-status-warn-bg: #2d2411;
+        --color-status-warn-fg: #eab308;
+        --color-status-danger-bg: #33171b;
+        --color-status-danger-fg: #f05252;
+      }
+
+      :root {
+        --font-display: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
+        --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        --space-1: 0.25rem;
+        --space-2: 0.5rem;
+        --space-3: 0.75rem;
+        --space-4: 1rem;
+        --space-6: 1.5rem;
+        --space-8: 2rem;
+        --radius-control: 10px;
+        --radius-lg: 12px;
+        --radius-pill: 9999px;
+        --duration-fast: 120ms;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        background: var(--color-bg-canvas);
+        color: var(--color-text-primary);
+        font-family: var(--font-sans);
+        font-size: 0.9375rem;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--color-focus-ring);
+        outline-offset: 2px;
+      }
+
+      .num {
+        font-variant-numeric: tabular-nums;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-4);
+        padding: var(--space-3) var(--space-6);
+        border-bottom: 1px solid var(--color-border-subtle);
+        background: var(--color-bg-surface);
+        flex-wrap: wrap;
+      }
+
+      .brand-link {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2);
+        text-decoration: none;
+        color: var(--color-text-primary);
+      }
+
+      .brand-title {
+        font-family: var(--font-display);
+        font-size: 1.25rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+      .nav-row {
+        display: flex;
+        align-items: center;
+        gap: var(--space-4);
+        flex-wrap: wrap;
+      }
+
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: var(--space-4);
+        flex-wrap: wrap;
+      }
+
+      .nav-link {
+        text-decoration: none;
+        color: var(--color-text-secondary);
+        font-weight: 500;
+        font-size: 0.875rem;
+        padding: var(--space-2) var(--space-1);
+        border-bottom: 2px solid transparent;
+        transition: color var(--duration-fast) ease;
+      }
+
+      .nav-link:hover {
+        color: var(--color-text-primary);
+      }
+
+      .nav-link.active {
+        color: var(--color-text-primary);
+        font-weight: 600;
+        border-bottom-color: var(--color-accent);
+      }
+
+      .nav-actions {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--space-2);
+        min-height: 2.75rem;
+        padding: 0 var(--space-4);
+        border-radius: var(--radius-control);
+        border: 1px solid var(--color-border-default);
+        background: var(--color-bg-surface);
+        color: var(--color-text-primary);
+        font-family: var(--font-sans);
+        font-size: 0.875rem;
+        font-weight: 500;
+        cursor: pointer;
+        text-decoration: none;
+        transition: background var(--duration-fast) ease, border-color var(--duration-fast) ease;
+      }
+
+      .btn:hover {
+        background: var(--color-bg-elevated);
+      }
+
+      .btn-accent {
+        background: var(--color-btn-accent);
+        border-color: var(--color-btn-accent);
+        color: var(--color-accent-on);
+        font-weight: 600;
+      }
+
+      .btn-accent:hover {
+        background: var(--color-btn-accent-hover);
+        border-color: var(--color-btn-accent-hover);
+      }
+
+      .page-shell {
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: var(--space-6);
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-6);
+      }
+
+      .page-header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: var(--space-4);
+        flex-wrap: wrap;
+      }
+
+      .page-title {
+        margin: 0;
+        font-size: 1.5rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+      .page-subtitle {
+        margin: var(--space-1) 0 0;
+        color: var(--color-text-secondary);
+        font-size: 0.875rem;
+      }
+
+      .summary-strip {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        flex-wrap: wrap;
+      }
+
+      .stat-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2);
+        padding: var(--space-2) var(--space-3);
+        border-radius: var(--radius-control);
+        background: var(--color-bg-surface);
+        border: 1px solid var(--color-border-subtle);
+        font-size: 0.8125rem;
+        color: var(--color-text-secondary);
+      }
+
+      .stat-chip strong {
+        color: var(--color-text-primary);
+        font-weight: 700;
+      }
+
+      .filter-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-3);
+        flex-wrap: wrap;
+      }
+
+      .filter-tabs {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        flex-wrap: wrap;
+      }
+
+      .tab-btn {
+        min-height: 2.75rem;
+        padding: 0 var(--space-4);
+        border-radius: var(--radius-control);
+        border: 1px solid var(--color-border-subtle);
+        background: var(--color-bg-surface);
+        color: var(--color-text-secondary);
+        font-family: var(--font-sans);
+        font-size: 0.875rem;
+        font-weight: 500;
+        cursor: pointer;
+      }
+
+      .tab-btn[aria-selected='true'] {
+        background: var(--color-bg-elevated);
+        border-color: var(--color-border-default);
+        color: var(--color-text-primary);
+        font-weight: 600;
+      }
+
+      .state-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-3);
+        padding: var(--space-3) var(--space-4);
+        border-radius: var(--radius-control);
+        font-size: 0.875rem;
+        font-weight: 500;
+      }
+
+      .state-banner.ok {
+        background: var(--color-status-ok-bg);
+        color: var(--color-status-ok-fg);
+      }
+
+      .state-banner.warn {
+        background: var(--color-status-warn-bg);
+        color: var(--color-status-warn-fg);
+      }
+
+      .state-banner.danger {
+        background: var(--color-status-danger-bg);
+        color: var(--color-status-danger-fg);
+      }
+
+      .workspace-grid {
+        display: grid;
+        grid-template-columns: minmax(300px, 390px) minmax(0, 1fr);
+        gap: var(--space-6);
+        align-items: start;
+      }
+
+      .queue-panel,
+      .detail-panel {
+        background: var(--color-bg-surface);
+        border: 1px solid var(--color-border-subtle);
+        border-radius: var(--radius-lg);
+        padding: var(--space-4);
+      }
+
+      .queue-list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+      }
+
+      .queue-item {
+        width: 100%;
+        text-align: left;
+        padding: var(--space-3);
+        border-radius: var(--radius-control);
+        border: 1px solid var(--color-border-subtle);
+        background: var(--color-bg-canvas);
+        color: var(--color-text-primary);
+        font-family: var(--font-sans);
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+      }
+
+      .queue-item.selected {
+        background: var(--color-bg-elevated);
+        border-color: var(--color-accent);
+      }
+
+      .queue-item-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: var(--space-2);
+      }
+
+      .queue-address {
+        font-weight: 600;
+        font-size: 0.875rem;
+        line-height: 1.35;
+      }
+
+      .queue-meta {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        flex-wrap: wrap;
+        font-size: 0.75rem;
+        color: var(--color-text-secondary);
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.125rem 0.5rem;
+        border-radius: var(--radius-pill);
+        font-size: 0.75rem;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      .pill-rs1 {
+        background: var(--rs1);
+        color: #ffffff;
+      }
+
+      .pill-rs2 {
+        background: var(--rs2);
+        color: #ffffff;
+      }
+
+      .pill-warn {
+        background: var(--color-status-warn-bg);
+        color: var(--color-status-warn-fg);
+      }
+
+      .pill-danger {
+        background: var(--color-status-danger-bg);
+        color: var(--color-status-danger-fg);
+      }
+
+      .pill-ok {
+        background: var(--color-status-ok-bg);
+        color: var(--color-status-ok-fg);
+      }
+
+      .detail-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: var(--space-4);
+        padding-bottom: var(--space-4);
+        border-bottom: 1px solid var(--color-border-subtle);
+        flex-wrap: wrap;
+      }
+
+      .detail-title {
+        margin: 0;
+        font-size: 1.125rem;
+        font-weight: 700;
+      }
+
+      .detail-sub {
+        margin: var(--space-1) 0 0;
+        color: var(--color-text-secondary);
+        font-size: 0.8125rem;
+      }
+
+      .compare-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-3);
+        margin: var(--space-4) 0;
+      }
+
+      .compare-card {
+        padding: var(--space-3);
+        border-radius: var(--radius-control);
+        background: var(--color-bg-canvas);
+        border: 1px solid var(--color-border-subtle);
+      }
+
+      .field-label {
+        display: block;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--color-text-secondary);
+        margin-bottom: var(--space-1);
+      }
+
+      .compare-value {
+        font-size: 0.875rem;
+        font-weight: 500;
+        word-break: break-word;
+      }
+
+      .form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-4);
+        margin-top: var(--space-4);
+      }
+
+      .form-field {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-1);
+      }
+
+      .form-field.full {
+        grid-column: 1 / -1;
+      }
+
+      .input,
+      .select,
+      .textarea {
+        width: 100%;
+        min-height: 2.75rem;
+        padding: var(--space-2) var(--space-3);
+        border-radius: var(--radius-control);
+        border: 1px solid var(--color-border-default);
+        background: var(--color-bg-surface);
+        color: var(--color-text-primary);
+        font-family: var(--font-sans);
+        font-size: 0.875rem;
+      }
+
+      .textarea {
+        min-height: 4.5rem;
+        resize: vertical;
+      }
+
+      .cluster-box {
+        margin-top: var(--space-4);
+        padding: var(--space-3);
+        border-radius: var(--radius-control);
+        background: var(--color-bg-elevated);
+        border: 1px solid var(--color-border-subtle);
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+      }
+
+      .cluster-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-2);
+        font-size: 0.8125rem;
+        flex-wrap: wrap;
+      }
+
+      .form-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: var(--space-3);
+        margin-top: var(--space-4);
+        flex-wrap: wrap;
+      }
+
+      .states-strip {
+        border-top: 1px solid var(--color-border-subtle);
+        padding-top: var(--space-4);
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-3);
+      }
+
+      .state-card {
+        padding: var(--space-3);
+        border-radius: var(--radius-control);
+        border: 1px solid var(--color-border-subtle);
+        background: var(--color-bg-surface);
+        font-size: 0.8125rem;
+      }
+
+      .skeleton-line {
+        height: 0.875rem;
+        border-radius: var(--radius-control);
+        background: var(--color-bg-elevated);
+        margin-bottom: var(--space-2);
+      }
+
+      @media (max-width: 900px) {
+        .workspace-grid,
+        .compare-grid,
+        .form-grid,
+        .states-strip {
+          grid-template-columns: 1fr;
+        }
+        .topbar {
+          padding: var(--space-3) var(--space-4);
+        }
+        .page-shell {
+          padding: var(--space-4);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition-duration: 0ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <a href="#top" class="brand-link">
+        <svg viewBox="0 0 44 44" width="36" height="36" fill="none" aria-hidden="true">
+          <rect width="44" height="44" rx="10" fill="var(--color-accent)" />
+          <circle cx="22" cy="23.5" r="2.4" fill="var(--color-accent-on)" />
+          <path d="M17.5 26.5A5.4 5.4 0 1 1 26.5 26.5" stroke="var(--color-accent-on)" stroke-width="2.2" stroke-linecap="round" />
+          <path d="M13.8 28.5A9.6 9.6 0 1 1 30.2 28.5" stroke="var(--color-accent-on)" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.88" />
+          <path d="M8.7 26.2A13.6 13.6 0 0 1 22 9.9" stroke="var(--color-accent-on)" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.7" />
+          <path d="M25.8 10.5A13.6 13.6 0 0 1 35.3 26.2" stroke="var(--color-accent-on)" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.7" />
+          <path d="M11.2 10.4A17.0 17.0 0 0 1 32.8 10.4" stroke="var(--color-accent-on)" stroke-width="2.1" stroke-linecap="round" stroke-opacity="0.48" />
+        </svg>
+        <span class="brand-title">Seismo</span>
+      </a>
+
+      <div class="nav-row">
+        <nav class="nav-links" aria-label="Navigație principală">
+          <a href="#harta" class="nav-link">Hartă</a>
+          <a href="#cutremure" class="nav-link">Cutremure</a>
+          <a href="#ghid" class="nav-link">Ghid</a>
+          <a href="#curatori" class="nav-link active" aria-current="page">Curatori</a>
+        </nav>
+
+        <div class="nav-actions">
+          <button type="button" class="btn">Mod întunecat</button>
+          <button type="button" class="btn btn-accent">Preferințe</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="page-shell" id="top">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Coada de verificare curatori</h1>
+          <p class="page-subtitle">
+            Confirmare coordonate (încredere &lt;&nbsp;0,80 sau în așteptare) și verificarea posibilelor dubluri AMCCRS.
+          </p>
+        </div>
+
+        <div class="summary-strip" aria-label="Sumar coadă">
+          <span class="stat-chip">Total de verificat: <strong class="num">142</strong></span>
+          <span class="stat-chip">Geocodare: <strong class="num">124</strong></span>
+          <span class="stat-chip">Duplicate: <strong class="num">18</strong></span>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <div class="filter-tabs" role="tablist" aria-label="Filtre coadă curatori">
+          <button type="button" class="tab-btn" role="tab" aria-selected="true">
+            Toate (<span class="num">142</span>)
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false">
+            Geocodare (&lt;&nbsp;0,80 / în așteptare) (<span class="num">124</span>)
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false">
+            Candidați duplicat (<span class="num">18</span>)
+          </button>
+        </div>
+      </div>
+
+      <div class="state-banner ok" role="status">
+        <span>Decizia pentru amccrs-2026-0042 a fost salvată. Clădirea este acum vizibilă pe harta publică.</span>
+        <span class="num">Acum 1&nbsp;min</span>
+      </div>
+
+      <div class="workspace-grid">
+        <section class="queue-panel" aria-label="Lista clădirilor din coadă">
+          <div class="queue-list">
+            <button type="button" class="queue-item selected">
+              <div class="queue-item-top">
+                <span class="queue-address">Strada Nicolae Bălcescu 12-14</span>
+                <span class="pill pill-rs1">RsI</span>
+              </div>
+              <div class="queue-meta">
+                <span>Sector 1</span>
+                <span class="pill pill-warn num">Încredere 0,64</span>
+                <span class="pill pill-warn">Candidat duplicat</span>
+              </div>
+            </button>
+
+            <button type="button" class="queue-item">
+              <div class="queue-item-top">
+                <span class="queue-address">Calea Moșilor 98, corp B</span>
+                <span class="pill pill-rs2">RsII</span>
+              </div>
+              <div class="queue-meta">
+                <span>Sector 2</span>
+                <span class="pill pill-danger">În așteptare</span>
+              </div>
+            </button>
+
+            <button type="button" class="queue-item">
+              <div class="queue-item-top">
+                <span class="queue-address">Strada Franceză 22</span>
+                <span class="pill pill-rs1">RsI</span>
+              </div>
+              <div class="queue-meta">
+                <span>Sector 3</span>
+                <span class="pill pill-warn num">Încredere 0,72</span>
+              </div>
+            </button>
+          </div>
+        </section>
+
+        <section class="detail-panel" aria-label="Detaliu verificare clădire">
+          <div class="detail-header">
+            <div>
+              <h2 class="detail-title">Strada Nicolae Bălcescu 12-14, Sector 1</h2>
+              <p class="detail-sub">Cheie AMCCRS: <strong class="num">amccrs-2026-0042</strong> · Poziție 450&nbsp;m față de Piața Universității</p>
+            </div>
+            <span class="pill pill-warn num">Încredere geocodare: 0,64</span>
+          </div>
+
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="field-label">Adresă brută AMCCRS</span>
+              <div class="compare-value">Bd. Nicolae Bălcescu nr. 12-14, sect. 1 (corp A+B)</div>
+            </div>
+            <div class="compare-card">
+              <span class="field-label">Stradă &amp; interval normalizat</span>
+              <div class="compare-value">strada nicolae balcescu · interval <span class="num">12–14</span></div>
+            </div>
+          </div>
+
+          <div class="cluster-box">
+            <span class="field-label">Posibile dubluri în lista AMCCRS (se păstrează ambele intrări)</span>
+            <div class="cluster-row">
+              <span><strong>amccrs-2026-0041</strong> · Strada Nicolae Bălcescu 12, Sector 1</span>
+              <span class="pill pill-ok num">Confirmată (0,92)</span>
+            </div>
+          </div>
+
+          <form class="form-grid" onsubmit="return false;">
+            <div class="form-field">
+              <label class="field-label" for="lat">Latitudine (București)</label>
+              <input id="lat" class="input num" type="text" value="44.43612" />
+            </div>
+            <div class="form-field">
+              <label class="field-label" for="lng">Longitudine (București)</label>
+              <input id="lng" class="input num" type="text" value="26.10184" />
+            </div>
+            <div class="form-field">
+              <label class="field-label" for="geo-status">Decizie geocodare</label>
+              <select id="geo-status" class="select">
+                <option value="confirmed" selected>Confirmată — Afișează pe hartă (poziționare manuală)</option>
+                <option value="rejected">Respinsă — Nu afișa pe hartă</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label class="field-label" for="dup-status">Rezoluție duplicat</label>
+              <select id="dup-status" class="select">
+                <option value="candidate" selected>În așteptare — Necesită verificare</option>
+                <option value="confirmed_distinct">Clădiri distincte — Confirmă separat</option>
+              </select>
+            </div>
+            <div class="form-field full">
+              <label class="field-label" for="notes">Note curator</label>
+              <textarea id="notes" class="textarea">Poziționat manual pe intrarea corpului 12-14; clădire distinctă față de nr. 12.</textarea>
+            </div>
+            <div class="form-actions" style="grid-column: 1 / -1;">
+              <button type="button" class="btn">Resetează</button>
+              <button type="submit" class="btn btn-accent">Salvează decizia</button>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <section class="states-strip" aria-label="Stări UI acoperite (încărcare, eroare, coadă goală)">
+        <div class="state-card">
+          <span class="field-label">Stare: Încărcare</span>
+          <div class="skeleton-line" style="width: 82%;"></div>
+          <div class="skeleton-line" style="width: 58%; margin-bottom: 0;"></div>
+        </div>
+        <div class="state-card">
+          <span class="field-label">Stare: Eroare la încărcare</span>
+          <div class="state-banner danger">Nu s-a putut încărca lista de verificare. Reîncearcă.</div>
+        </div>
+        <div class="state-card">
+          <span class="field-label">Stare: Coadă goală</span>
+          <p class="page-subtitle" style="margin: 0;">Toate clădirile evaluate și candidații duplicat au fost verificați.</p>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

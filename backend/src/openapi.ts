@@ -64,7 +64,20 @@ export const openApiSpec = {
           geocodeConfidence: { type: 'number', nullable: true },
           geocodeStatus: { type: 'string', enum: ['pending', 'auto_matched', 'confirmed', 'rejected'] },
           manualOverride: { type: 'boolean' },
-          duplicateGroupKey: { type: 'string', nullable: true }
+          duplicateGroupKey: { type: 'string', nullable: true },
+          duplicateStatus: { type: 'string', enum: ['none', 'candidate', 'confirmed_distinct'] },
+          reviewNotes: { type: 'string', nullable: true }
+        }
+      },
+      BuildingPhoto: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', format: 'uuid' },
+          url: { type: 'string' },
+          caption: { type: 'string', nullable: true },
+          mimeType: { type: 'string', enum: ['image/jpeg', 'image/png', 'image/webp'] },
+          fileSizeBytes: { type: 'integer' },
+          createdAt: { type: 'string', format: 'date-time' }
         }
       },
       SeismicEvent: {
@@ -230,6 +243,51 @@ export const openApiSpec = {
           '200': { description: 'Assessed building details' },
           '400': { description: 'Invalid UUID' },
           '404': { description: 'Assessed building not found' }
+        }
+      }
+    },
+    '/api/buildings/review-queue': {
+      get: {
+        summary: 'List buildings requiring curator geocoding or duplicate-candidate review (C-010)',
+        security: [{ cookieAuth: [] }],
+        parameters: [
+          { name: 'filter', in: 'query', schema: { type: 'string', enum: ['all', 'geocode', 'duplicate'], default: 'all' } },
+          { name: 'page', in: 'query', schema: { type: 'integer', default: 1 } },
+          { name: 'limit', in: 'query', schema: { type: 'integer', default: 25 } }
+        ],
+        responses: {
+          '200': { description: 'Paginated review queue and summary counts' },
+          '401': { description: 'Unauthenticated' },
+          '403': { description: 'Requires curator or admin role' }
+        }
+      }
+    },
+    '/api/buildings/{id}/geocode': {
+      patch: {
+        summary: 'Confirm or reject building coordinates and resolve duplicate status (C-010)',
+        security: [{ cookieAuth: [], csrfHeader: [] }],
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+        responses: {
+          '200': { description: 'Updated building with manual_override = true' },
+          '400': { description: 'Invalid payload or coordinates outside Bucharest bounds' },
+          '401': { description: 'Unauthenticated' },
+          '403': { description: 'Missing CSRF token or insufficient role' },
+          '404': { description: 'Assessed building not found' }
+        }
+      }
+    },
+    '/api/buildings/{id}/photos': {
+      post: {
+        summary: 'Upload a building photo (JPEG/PNG/WebP magic-byte validated, max 5 MB) (C-010)',
+        security: [{ cookieAuth: [], csrfHeader: [] }],
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+        responses: {
+          '201': { description: 'Uploaded photo metadata' },
+          '400': { description: 'Invalid image magic bytes or missing file' },
+          '401': { description: 'Unauthenticated' },
+          '403': { description: 'Missing CSRF token or insufficient role' },
+          '404': { description: 'Assessed building not found' },
+          '413': { description: 'File exceeds 5 MB limit' }
         }
       }
     },

@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
+  ApiError,
   fetchBuildingDetail,
   fetchBuildings,
   fetchLatestEarthquakes,
   OFFLINE_BUILDINGS,
   OFFLINE_EARTHQUAKES,
+  uploadBuildingPhoto,
   type BuildingDetailResponse,
   type BuildingItem,
   type EarthquakeItem,
@@ -207,6 +209,11 @@ export function MapExplorerPage() {
 
   const [selectedId, setSelectedId] = useState<string>(OFFLINE_BUILDINGS[0]?.id ?? 'offline-1');
   const [detailData, setDetailData] = useState<BuildingDetailResponse | null>(null);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoCaption, setPhotoCaption] = useState<string>('');
+  const [photoUploading, setPhotoUploading] = useState<boolean>(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [photoSuccess, setPhotoSuccess] = useState<string | null>(null);
   const [latestQuake, setLatestQuake] = useState<EarthquakeItem | null>(
     OFFLINE_EARTHQUAKES[0] ?? null
   );
@@ -533,6 +540,111 @@ export function MapExplorerPage() {
                 <p className="card-meta" style={{ margin: 0 }}>
                   {formatHistoryText(activeBuilding)}
                 </p>
+              </div>
+
+              <div className="history-block">
+                <strong style={{ fontSize: 'var(--text-sm)', fontWeight: 600 }}>
+                  Fotografii clădire
+                </strong>
+                {detailData?.photos && detailData.photos.length > 0 ? (
+                  <div className="photo-gallery">
+                    {detailData.photos.map((photo) => (
+                      <figure key={photo.id} className="photo-card">
+                        <img
+                          src={photo.url || photo.filePath}
+                          alt={photo.caption ?? activeBuilding.normalizedAddress}
+                          className="photo-thumb"
+                          loading="lazy"
+                        />
+                        {photo.caption ? (
+                          <figcaption className="card-meta">{photo.caption}</figcaption>
+                        ) : null}
+                      </figure>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="card-meta" style={{ margin: 0 }}>
+                    Nu există fotografii încărcate pentru această clădire.
+                  </p>
+                )}
+
+                {user && (user.role === 'curator' || user.role === 'admin') ? (
+                  <form
+                    className="photo-upload-form"
+                    onSubmit={(e: FormEvent) => {
+                      e.preventDefault();
+                      if (!photoFile) {
+                        setPhotoError('Selectează o fotografie JPEG, PNG sau WebP.');
+                        return;
+                      }
+                      setPhotoUploading(true);
+                      setPhotoError(null);
+                      setPhotoSuccess(null);
+                      void uploadBuildingPhoto(activeBuilding.id, photoFile, photoCaption)
+                        .then(({ photo }) => {
+                          setDetailData((prev) =>
+                            prev
+                              ? { ...prev, photos: [photo, ...prev.photos] }
+                              : {
+                                  building: activeBuilding,
+                                  photos: [photo],
+                                  duplicateGroup: []
+                                }
+                          );
+                          setPhotoFile(null);
+                          setPhotoCaption('');
+                          setPhotoSuccess('Fotografia a fost încărcată.');
+                        })
+                        .catch((err: unknown) => {
+                          setPhotoError(
+                            err instanceof ApiError
+                              ? err.message
+                              : 'Nu am putut încărca fotografia.'
+                          );
+                        })
+                        .finally(() => setPhotoUploading(false));
+                    }}
+                  >
+                    <label className="detail-label" htmlFor="building-photo-input">
+                      Adaugă fotografie (max 5 MB · JPEG, PNG, WebP)
+                    </label>
+                    <input
+                      id="building-photo-input"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={(e) => {
+                        setPhotoFile(e.target.files?.[0] ?? null);
+                        setPhotoError(null);
+                        setPhotoSuccess(null);
+                      }}
+                    />
+                    <input
+                      type="text"
+                      className="input"
+                      placeholder="Descriere opțională (ex. Fațadă principală)"
+                      value={photoCaption}
+                      onChange={(e) => setPhotoCaption(e.target.value)}
+                      maxLength={300}
+                    />
+                    {photoError ? (
+                      <p className="curator-banner danger" role="alert" style={{ margin: 0 }}>
+                        {photoError}
+                      </p>
+                    ) : null}
+                    {photoSuccess ? (
+                      <p className="curator-banner ok" role="status" aria-live="polite" style={{ margin: 0 }}>
+                        {photoSuccess}
+                      </p>
+                    ) : null}
+                    <button
+                      type="submit"
+                      className="btn btn-accent"
+                      disabled={photoUploading || !photoFile}
+                    >
+                      {photoUploading ? 'Se încarcă…' : 'Încarcă fotografie'}
+                    </button>
+                  </form>
+                ) : null}
               </div>
             </div>
           ) : null}

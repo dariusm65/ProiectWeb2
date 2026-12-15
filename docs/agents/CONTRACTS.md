@@ -12,6 +12,7 @@
 - C-001 · P39 HTTP REST API & OpenAPI (`/api/*`, `/api/docs`) · provided
 - C-008 · Public Read API Endpoints (Buildings, Summary Stats & Seismic Events) · provided
 - C-009 · Felt Intensity Reporting & Alert Subscription API Endpoints · provided
+- C-010 · Curator Geocoding/Duplicate Review Queue & Building Photo Upload Endpoints · provided
 - C-002 · Official Sibiu Assessed Buildings Dataset (Primăria Municipiului Sibiu / MDLPA) · external · _superseded-by C-006_
 - C-003 · INFP Public Seismic Event Data Feed · external
 - C-004 · OpenStreetMap Nominatim Geocoding & Raster Tiles · external · _superseded-by C-007_
@@ -39,6 +40,12 @@
 - **Status:** approved
 - **Interface:** `GET /api/earthquakes/:id/felt` (aggregated `felt_reports` count, average intensity, and map points), `POST /api/earthquakes/:id/felt` (CSRF-protected anonymous or authenticated `1–10` intensity submission deduplicated by `(seismic_event_id, reporter_hash)`), `GET/PUT/DELETE /api/subscriptions/me` (cookie-authenticated + CSRF-protected alert preferences with `preferredSector` and automatic `visitor` → `subscriber` promotion when `isActive = true`), and `GET /api/subscriptions/unsubscribe?token=...`.
 - **Evidence:** `D-001`, `D-002`, `D-010`, `D-014` (`docs/agents/DECISIONS.md`).
+
+### C-010 · Curator Geocoding/Duplicate Review Queue & Building Photo Upload Endpoints
+- **Status:** approved
+- **Confirmed:** 2026-12-15
+- **Interface:** `GET /api/buildings/review-queue` (paginated queue of buildings with `< 0.80` / `pending` / `rejected` geocoding or `duplicate_status = 'candidate'`, plus summary counts), `PATCH /api/buildings/:id/geocode` (Zod-validated Bucharest coordinates, `geocodeStatus` `'confirmed' | 'rejected'`, `duplicateStatus`, `reviewNotes`, setting `manual_override = true`), and `POST /api/buildings/:id/photos` (`multipart/form-data` `photo` field <= 5 MB, JPEG/PNG/WebP magic-byte validated, saved to `uploadsDir` and served at `/uploads/<uuid>.<ext>`). All three endpoints require cookie auth + `requireRole('curator', 'admin')`, and mutating routes require CSRF.
+- **Evidence:** `D-001`, `D-002`, `D-012`, `D-013`, `D-015` (`docs/agents/DECISIONS.md`).
 
 ## Consumed
 None — single-repository application (`D-001`).

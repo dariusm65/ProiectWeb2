@@ -36,3 +36,12 @@ Ce am respins / corectat și de ce:
 - Am adăugat migrarea `004_slice2_indexes_and_constraints.sql` și am trecut `POST /api/earthquakes/:id/felt` pe `INSERT ... ON CONFLICT DO UPDATE` cu rate-limiter și hash bazat doar pe IP (fără `User-Agent`).
 - Am eliminat interogările N+1 din `mailer.ts` (`LEFT JOIN` + `UNNEST`) și am stabilizat efectele din `EarthquakesPage.tsx` / `AlertPreferencesModal.tsx` + contrastul badge-urilor.
 - Am adăugat suita E2E `e2e/slice2-earthquakes.spec.ts` și am verificat toate testele pe PostgreSQL 16.
+
+## 2026-12-15 · Implementare Slice 3 (coadă de revizuire curatori DS-p39-007 și upload fotografii clădiri)
+Unealta: Antigravity CLI (`agy`)
+Ce am cerut (pe scurt): planificarea, desenarea machetei `DS-p39-007`, implementarea migrării SQL `005_curator_and_photos.sql`, a rutelor de curator/admin (`GET /api/buildings/review-queue`, `PATCH /api/buildings/:id/geocode`, `POST /api/buildings/:id/photos` cu validare magic-bytes și servire `/uploads/`), a paginii `/curatori`, a galeriei de fotografii în `/harta`, precum și a testelor Vitest și Playwright E2E.
+Ce am primit: macheta `DS-p39-007` (light/dark), migrarea `005`, endpoint-urile protejate prin sesiune cookie + CSRF + `requireRole('curator', 'admin')`, `CuratorReviewPage.tsx`, galeria și formularul de upload din `MapExplorerPage.tsx`, plus suita de teste pe PostgreSQL 16 și testul E2E `e2e/slice3-curator.spec.ts`.
+Ce am respins / corectat și de ce:
+- În `DS-p39-007` am aliniat pe un rând butoanele din `.form-actions` și am înlocuit etichetele tehnice (`confirmed`, `rejected`, `candidate`, `confirmed_distinct`, `D-015`, `Eroare API`) cu formulări naturale în limba română.
+- La auditul de edge-case-uri am tratat în `handlePhotoUpload` erorile de parsare multipart non-`MulterError` cu răspuns `400` JSON (în loc de `500`) și am adăugat `aria-live="polite"` pe mesajele de confirmare din `CuratorReviewPage.tsx` și `MapExplorerPage.tsx`.
+- Am verificat toate suitele (`lint`, `typecheck`, `npm test` cu 43 de teste pe PostgreSQL 16, `ledger-lint.py`) și testul E2E Playwright.

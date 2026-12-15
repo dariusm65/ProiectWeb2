@@ -38,3 +38,9 @@ designs:
     status: implemented
     mock: docs/design/mocks/DS-p39-006.html
     source: frontend/src/pages/EarthquakesPage.tsx
+  - id: DS-p39-007
+    kind: screen
+    name: Curator geocoding and duplicate candidate review queue
+    status: implemented
+    mock: docs/design/mocks/DS-p39-007.html
+    source: frontend/src/pages/CuratorReviewPage.tsx

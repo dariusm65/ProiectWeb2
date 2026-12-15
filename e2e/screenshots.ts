@@ -20,7 +20,8 @@ const MOCK_IDS = [
   'DS-p39-003',
   'DS-p39-004',
   'DS-p39-005',
-  'DS-p39-006'
+  'DS-p39-006',
+  'DS-p39-007'
 ] as const;
 
 async function assertNoHorizontalOverflow(page: import('@playwright/test').Page, label: string) {

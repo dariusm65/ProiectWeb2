@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 export interface HeaderProps {
-  activeRoute: 'landing' | 'map' | 'earthquakes' | 'guide';
+  activeRoute: 'landing' | 'map' | 'earthquakes' | 'guide' | 'curator';
   onOpenAuth?: () => void;
 }
 
@@ -86,6 +86,15 @@ export function Header({ activeRoute, onOpenAuth }: HeaderProps) {
           >
             Ghid
           </Link>
+          {user && (user.role === 'curator' || user.role === 'admin') ? (
+            <Link
+              to="/curatori"
+              className={activeRoute === 'curator' ? 'nav-link active' : 'nav-link'}
+              aria-current={activeRoute === 'curator' ? 'page' : undefined}
+            >
+              Curatori
+            </Link>
+          ) : null}
         </nav>
 
         <div className="nav-actions">
