@@ -15,28 +15,31 @@ export type RiskCategory =
   | 'consolidated'
   | 'uncategorized';
 
-export interface BuildingItem {
+export interface MapMarkerItem {
   id: string;
   externalKey: string;
-  rawAddress: string;
-  streetAddress: string;
   normalizedAddress: string;
   sector: string;
+  riskCategory: RiskCategory;
+  lat: number | null;
+  lng: number | null;
+  geocodeConfidence: number | null;
+  geocodeStatus: string;
+}
+
+export interface BuildingItem extends MapMarkerItem {
+  rawAddress: string;
+  streetAddress: string;
   sectorNumber: number;
   buildYear: number | null;
   heightRegime: string | null;
   apartmentCount: number | null;
   assessmentYear: number | null;
   technicalExpert: string | null;
-  riskCategory: RiskCategory;
   seismicRiskClass: string | null;
   consolidationStatus: 'consolidated' | 'in_progress' | 'not_consolidated';
   previousClassifications: string | null;
   notes: string | null;
-  lat: number | null;
-  lng: number | null;
-  geocodeConfidence: number | null;
-  geocodeStatus: string;
   normalizedStreet?: string;
   numberStart?: number | null;
   numberEnd?: number | null;
@@ -509,6 +512,51 @@ export async function fetchBuildings(
       throw new ApiError('Nu am putut încărca lista clădirilor.', res.status);
     }
     const data = (await res.json()) as { total: number; items: BuildingItem[] };
+    if (data.items.length === 0 && !query.q && !query.riskCategory && !query.sector) {
+      return { total: OFFLINE_BUILDINGS.length, items: OFFLINE_BUILDINGS, offlineFallback: true };
+    }
+    return { total: data.total, items: data.items, offlineFallback: false };
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw err;
+    }
+    if (err instanceof ApiError && err.status >= 500 && navigator.onLine !== false) {
+      throw err;
+    }
+    const filtered = OFFLINE_BUILDINGS.filter((b) => {
+      if (query.riskCategory && b.riskCategory !== query.riskCategory) return false;
+      if (query.sector && b.sectorNumber !== query.sector) return false;
+      if (query.q) {
+        const needle = query.q.toLowerCase();
+        return b.normalizedAddress.toLowerCase().includes(needle);
+      }
+      return true;
+    });
+    return { total: filtered.length, items: filtered, offlineFallback: true };
+  }
+}
+
+export async function fetchMapMarkers(
+  query: Omit<BuildingsQuery, 'mapOnly'> = {},
+  signal?: AbortSignal
+): Promise<{ total: number; items: MapMarkerItem[]; offlineFallback: boolean }> {
+  const params = new URLSearchParams();
+  if (query.q) params.set('q', query.q);
+  if (query.riskCategory) params.set('riskCategory', query.riskCategory);
+  if (query.sector) params.set('sector', String(query.sector));
+  params.set('mapOnly', 'true');
+  params.set('limit', String(query.limit ?? 3000));
+
+  try {
+    const res = await fetch(`/api/buildings?${params.toString()}`, {
+      method: 'GET',
+      credentials: 'include',
+      signal
+    });
+    if (!res.ok) {
+      throw new ApiError('Nu am putut încărca reperele de pe hartă.', res.status);
+    }
+    const data = (await res.json()) as { total: number; items: MapMarkerItem[] };
     if (data.items.length === 0 && !query.q && !query.riskCategory && !query.sector) {
       return { total: OFFLINE_BUILDINGS.length, items: OFFLINE_BUILDINGS, offlineFallback: true };
     }

@@ -1,0 +1,12 @@
+{
+  "name": "Seismo — Risc seismic București",
+  "short_name": "Seismo",
+  "description": "Clădiri expertizate seismic din București, cutremure Vrancea și ghid de siguranță disponibil offline.",
+  "start_url": "/harta",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#c2410c",
+  "lang": "ro",
+  "icons": []
+}

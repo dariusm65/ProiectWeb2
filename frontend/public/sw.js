@@ -2,6 +2,7 @@
 const CACHE_NAME = 'seismo-offline-v4';
 const CORE_PRECACHE_URLS = [
   '/',
+  '/manifest.webmanifest',
   '/theme-init.js',
   '/fonts/bricolage-grotesque-700.woff2',
   '/fonts/plus-jakarta-sans-400.woff2',

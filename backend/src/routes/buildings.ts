@@ -9,21 +9,26 @@ import type { AppConfig } from '../config.js';
 import { stripDiacriticsLower } from '../ingest/importAmccrs.js';
 import { requireRole } from '../middleware/auth.js';
 
-const listBuildingsQuerySchema = z.object({
-  q: z.string().trim().max(120).optional(),
-  riskCategory: z
-    .enum(['RsI', 'RsII', 'RsIII', 'RsIV', 'urgency', 'consolidated', 'uncategorized'])
-    .optional(),
-  riskClass: z.enum(['RsI', 'RsII', 'RsIII', 'RsIV']).optional(),
-  sector: z.coerce.number().int().min(1).max(6).optional(),
-  consolidationStatus: z.enum(['consolidated', 'in_progress', 'not_consolidated']).optional(),
-  mapOnly: z
-    .enum(['true', 'false'])
-    .optional()
-    .transform((v) => v === 'true'),
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(500).default(50)
-});
+const listBuildingsQuerySchema = z
+  .object({
+    q: z.string().trim().max(120).optional(),
+    riskCategory: z
+      .enum(['RsI', 'RsII', 'RsIII', 'RsIV', 'urgency', 'consolidated', 'uncategorized'])
+      .optional(),
+    riskClass: z.enum(['RsI', 'RsII', 'RsIII', 'RsIV']).optional(),
+    sector: z.coerce.number().int().min(1).max(6).optional(),
+    consolidationStatus: z.enum(['consolidated', 'in_progress', 'not_consolidated']).optional(),
+    mapOnly: z
+      .enum(['true', 'false'])
+      .optional()
+      .transform((v) => v === 'true'),
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(3000).default(50)
+  })
+  .refine((data) => data.mapOnly || data.limit <= 500, {
+    message: 'limit cannot exceed 500 unless mapOnly=true',
+    path: ['limit']
+  });
 
 const reviewQueueQuerySchema = z.object({
   filter: z.enum(['all', 'geocode', 'duplicate']).default('all'),
@@ -153,6 +158,37 @@ const BUILDING_COLUMNS = `
   review_notes, updated_at
 `;
 
+const MAP_MARKER_COLUMNS = `
+  id, external_key, normalized_address, sector, risk_category,
+  lat, lng, geocode_confidence, geocode_status
+`;
+
+interface MapMarkerRow {
+  id: string;
+  external_key: string;
+  normalized_address: string;
+  sector: string;
+  risk_category: string;
+  lat: number | null;
+  lng: number | null;
+  geocode_confidence: string | null;
+  geocode_status: string;
+}
+
+function mapMarkerRow(row: MapMarkerRow) {
+  return {
+    id: row.id,
+    externalKey: row.external_key,
+    normalizedAddress: row.normalized_address,
+    sector: row.sector,
+    riskCategory: row.risk_category,
+    lat: row.lat,
+    lng: row.lng,
+    geocodeConfidence: row.geocode_confidence !== null ? Number(row.geocode_confidence) : null,
+    geocodeStatus: row.geocode_status
+  };
+}
+
 function mapBuildingRow(row: BuildingRow) {
   return {
     id: row.id,
@@ -251,6 +287,25 @@ export function createBuildingsRouter(pool: pg.Pool, config: AppConfig): Router 
 
       const offset = (page - 1) * limit;
       const listParams = [...params, limit, offset];
+      if (mapOnly) {
+        const markerRes = await pool.query<MapMarkerRow>(
+          `SELECT ${MAP_MARKER_COLUMNS}
+           FROM buildings
+           ${whereSql}
+           ${orderBy}
+           LIMIT $${listParams.length - 1} OFFSET $${listParams.length}`,
+          listParams
+        );
+
+        res.status(200).json({
+          page,
+          limit,
+          total,
+          items: markerRes.rows.map(mapMarkerRow)
+        });
+        return;
+      }
+
       const rowsRes = await pool.query<BuildingRow>(
         `SELECT ${BUILDING_COLUMNS}
          FROM buildings

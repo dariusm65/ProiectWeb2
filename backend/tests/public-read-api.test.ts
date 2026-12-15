@@ -53,10 +53,25 @@ describe('Public read API endpoints (C-008) & OpenAPI documentation', () => {
 
     const app = createApp({ pool, config });
 
-    const mapRes = await request(app).get('/api/buildings?mapOnly=true');
+    const mapRes = await request(app).get('/api/buildings?mapOnly=true&limit=3000');
     expect(mapRes.status).toBe(200);
     const mapKeys = (mapRes.body.items as Array<{ externalKey: string }>).map((b) => b.externalKey);
     expect(mapKeys.sort()).toEqual(['b-auto-visible', 'b-confirmed']);
+    const firstMarker = mapRes.body.items[0] as Record<string, unknown>;
+    expect(Object.keys(firstMarker).sort()).toEqual([
+      'externalKey',
+      'geocodeConfidence',
+      'geocodeStatus',
+      'id',
+      'lat',
+      'lng',
+      'normalizedAddress',
+      'riskCategory',
+      'sector'
+    ]);
+
+    const overLimitRes = await request(app).get('/api/buildings?limit=501');
+    expect(overLimitRes.status).toBe(400);
 
     const searchRes = await request(app).get('/api/buildings?q=balcescu');
     expect(searchRes.status).toBe(200);

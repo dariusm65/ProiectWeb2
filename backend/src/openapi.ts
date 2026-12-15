@@ -229,8 +229,13 @@ export const openApiSpec = {
           { name: 'sector', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 6 } },
           { name: 'consolidationStatus', in: 'query', schema: { type: 'string' } },
           { name: 'mapOnly', in: 'query', schema: { type: 'boolean' } },
-          { name: 'page', in: 'query', schema: { type: 'integer', default: 1 } },
-          { name: 'limit', in: 'query', schema: { type: 'integer', default: 50 } }
+          { name: 'page', in: 'query', schema: { type: 'integer', minimum: 1, default: 1 } },
+          {
+            name: 'limit',
+            in: 'query',
+            schema: { type: 'integer', minimum: 1, maximum: 3000, default: 50 },
+            description: 'Max 500 for full building records; up to 3000 when mapOnly=true'
+          }
         ],
         responses: { '200': { description: 'Paginated assessed buildings' }, '400': { description: 'Invalid query' } }
       }

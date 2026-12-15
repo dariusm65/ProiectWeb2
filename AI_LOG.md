@@ -53,3 +53,13 @@ Ce am primit: la verificarea vizuală a aplicației live am observat că textele
 Ce am respins / corectat și de ce:
 - Am schimbat `word-spacing` la `normal` în `frontend/src/styles/app.css` (`body`, `.btn`, `.modal`, `.form-select`) pentru o densitate uniformă a textului pe toate paginile (`/`, `/harta`, `/cutremure`, `/ghid`, `/curatori`) și pe ambele teme.
 - Am redenumit butonul din header din „Intră” în „Intră în cont”, am actualizat mock-urile `DS-p39-001`–`005` și am făcut idempotent testul `e2e/slice3-curator.spec.ts`.
+
+## 2026-12-16 · Slice 4: afișare completă pin-uri pe hartă, verificare offline PWA și căutare 5 adrese
+Unealta: Antigravity CLI
+Ce am cerut (pe scurt): afișarea tuturor clădirilor geocodate pe hartă (`GET /api/buildings?mapOnly=true` cu `limit` până la `3000` și câmpuri ușoare de marker, actualizarea `MapExplorerPage.tsx` și `openapi.ts`), verificarea offline PWA pentru `/ghid` (`DOD-05`) și a căutării pe 5 adrese din București (`DOD-04`) prin Playwright E2E, documentarea feed-ului live INFP în `DATA.md` (`HUMAN-02`) și actualizarea `docs/REQUIREMENTS.md`.
+Ce am primit:
+- `backend/src/routes/buildings.ts` permite `limit` până la `3000` exclusiv când `mapOnly=true` (returnând câmpurile ușoare `id`, `externalKey`, `normalizedAddress`, `sector`, `riskCategory`, `lat`, `lng`, `geocodeConfidence`, `geocodeStatus`), păstrând limita `500` pentru cererile complete; `backend/src/openapi.ts` documentează limitele.
+- `frontend/src/api/client.ts` (`fetchMapMarkers`, `MapMarkerItem`) și `frontend/src/pages/MapExplorerPage.tsx` încarcă până la `3000` de repere geocodate pe hartă păstrând lista laterală la `100` de elemente și distingând explicit în contor numărul de clădiri afișate în listă, totalul filtrat și totalul geocodat pe hartă.
+- `frontend/public/manifest.webmanifest`, `frontend/index.html` și `frontend/public/sw.js` servesc și precache-uiesc manifestul PWA; `e2e/slice4-offline-and-search.spec.ts` verifică `/manifest.webmanifest`, reîncărcarea offline a paginii `/ghid` (`context.setOffline(true)`) și 5 căutări de adrese din București (cu diacritice, fără diacritice și cu numere stradale).
+- `DATA.md` documentează capturile live din feed-ul FDSNWS INFP, intervalul de polling (`60000 ms`) și regulile de mapare, iar `docs/REQUIREMENTS.md` marchează `HUMAN-02`, `DOD-04` și `DOD-05` ca `OK`.
+Ce am verificat: `npm run lint`, `npm run typecheck`, `npm test` (11 fișiere / 43 teste pe PostgreSQL 16), `npm --prefix frontend run build`, `npm --prefix backend run build`, `npx playwright test` (6 teste E2E trecute) și `python3 docs/agents/tools/ledger-lint.py`.

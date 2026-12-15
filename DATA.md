@@ -86,7 +86,27 @@ Raw sector strings contain casing, trailing whitespace/tabs, missing spaces (`se
 
 ---
 
-## 2. INFP Public Seismic Event Data Feed (`C-003`, `D-010`)
+## 2. INFP Public Seismic Event Data Feed (`C-003`, `D-010`, `HUMAN-02`)
 
 - **Reference city for epicentral distance & estimated felt intensity:** Bucharest (`44.4268, 26.1025`), primary exposure to the Vrancea intermediate-depth seismic source (`CONTEXT.md`, `D-010`).
-- **Feed capture & test fixtures (`HUMAN-02`, `TECH-02`):** Scheduled for the INFP worker feature slice; real captured feed responses and exact fixture hashes will be appended to this section when the polling worker lands.
+- **Feed endpoint (`INFP_FEED_URL` in `backend/src/config.ts`):**
+  `https://eida-sc3.infp.ro/fdsnws/event/1/query?format=text&minlat=43.5&maxlat=48.5&minlon=20.0&maxlon=30.0&orderby=time&limit=50`
+- **Polling interval (`INFP_POLL_INTERVAL_MS`):** `60000` ms (`60` seconds) via `backend/src/workers/infpPoller.ts`, keyed idempotently by `event_id` (`seismic_events.event_id`).
+- **Live feed capture (`2026-12-16`):** Observed FDSNWS Event Text (`|`-delimited, 14 columns):
+
+```text
+#EventID|Time|Latitude|Longitude|Depth/km|Author|Catalog|Contributor|ContributorID|MagType|Magnitude|MagAuthor|EventLocationName|EventType
+quakeml:apiv2.infp.ro/event/atlas24/2026286/00000036|2026-10-13T20:10:16.39|45.177400|23.165300|13.8467|NIEP:rtMl||niep|quakeml:apiv2.infp.ro/event/atlas24/2026286/00000036|ml|1.46|dbevproc||earthquake
+quakeml:apiv2.infp.ro/event/atlas24/2026286/00000018|2026-10-13T12:18:02.003|44.130800|22.118000|7.6632|NIEP:rtMl||niep|quakeml:apiv2.infp.ro/event/atlas24/2026286/00000018|ml|1.56|dbevproc||earthquake
+```
+
+- **Field mapping (`backend/src/ingest/infp.ts` → `parseFdsnTextFeed` & `ingestSeismicEvent`):**
+  - `cols[0]` (`#EventID`) → `eventId` (unique idempotency key)
+  - `cols[1]` (`Time`) → `occurredAt` (UTC `TIMESTAMPTZ`)
+  - `cols[2]` (`Latitude`), `cols[3]` (`Longitude`) → `lat`, `lng`
+  - `cols[4]` (`Depth/km`) → `depthKm` (clamped `>= 0`, rounded to 2 decimals; defaults to `10` if absent)
+  - `cols[9]` (`MagType`) → `magnitudeType` (uppercased, e.g. `ml` → `ML`)
+  - `cols[10]` (`Magnitude`) → `magnitude` (rounded to 1 decimal)
+  - `cols[12]` (`EventLocationName`) → `region` (`null` when empty)
+  - Derived on ingest: `distanceToBucharestKm` via `haversineKm(lat, lng, 44.4268, 26.1025)` and `estimatedIntensityBucharest` via `estimateBucharestIntensity(magnitude, distanceKm, depthKm)` (`D-010`, `D-014`).
+- **Regression fixtures (`backend/tests/fixtures/`):** `infp-fdsn.txt`, `infp-geojson.json`, and `infp-array.json`, verified in `backend/tests/infp-and-aftershocks.test.ts`.

@@ -5,12 +5,14 @@ import {
   fetchBuildingDetail,
   fetchBuildings,
   fetchLatestEarthquakes,
+  fetchMapMarkers,
   OFFLINE_BUILDINGS,
   OFFLINE_EARTHQUAKES,
   uploadBuildingPhoto,
   type BuildingDetailResponse,
   type BuildingItem,
   type EarthquakeItem,
+  type MapMarkerItem,
   type RiskCategory
 } from '../api/client';
 import { AlertModal } from '../components/AlertModal';
@@ -173,7 +175,7 @@ function formatLatestQuake(quake: EarthquakeItem): string {
 }
 
 function getPinCoordinates(
-  building: BuildingItem,
+  building: Pick<MapMarkerItem, 'lat' | 'lng'>,
   index: number
 ): { top: string; left: string } {
   if (building.lat !== null && building.lng !== null) {
@@ -204,6 +206,8 @@ export function MapExplorerPage() {
 
   const [buildings, setBuildings] = useState<BuildingItem[]>(OFFLINE_BUILDINGS);
   const [totalBuildings, setTotalBuildings] = useState<number>(2799);
+  const [mapMarkers, setMapMarkers] = useState<MapMarkerItem[]>(OFFLINE_BUILDINGS);
+  const [totalMapMarkers, setTotalMapMarkers] = useState<number>(OFFLINE_BUILDINGS.length);
   const [loading, setLoading] = useState<boolean>(false);
   const [loadError, setLoadError] = useState<boolean>(false);
 
@@ -239,27 +243,33 @@ export function MapExplorerPage() {
     setLoading(true);
     setLoadError(false);
 
-    void fetchBuildings(
-      {
-        q: debouncedQuery.trim() || undefined,
-        riskCategory: riskFilter === 'all' ? undefined : riskFilter,
-        sector: sectorFilter ? Number(sectorFilter) : undefined,
-        limit: 100
-      },
-      controller.signal
-    )
-      .then((res) => {
+    const queryFilters = {
+      q: debouncedQuery.trim() || undefined,
+      riskCategory: riskFilter === 'all' ? undefined : riskFilter,
+      sector: sectorFilter ? Number(sectorFilter) : undefined
+    };
+
+    void Promise.all([
+      fetchBuildings({ ...queryFilters, limit: 100 }, controller.signal),
+      fetchMapMarkers({ ...queryFilters, limit: 3000 }, controller.signal)
+    ])
+      .then(([listRes, mapRes]) => {
         if (controller.signal.aborted) return;
-        setBuildings(res.items);
+        setBuildings(listRes.items);
         setTotalBuildings(
-          res.offlineFallback && !debouncedQuery && riskFilter === 'all' && !sectorFilter
+          listRes.offlineFallback && !debouncedQuery && riskFilter === 'all' && !sectorFilter
             ? 2799
-            : res.total
+            : listRes.total
         );
-        const firstItem = res.items[0];
+        setMapMarkers(mapRes.items);
+        setTotalMapMarkers(mapRes.total);
+        const firstItem = listRes.items[0];
         if (firstItem) {
           setSelectedId((prev) =>
-            res.items.some((item) => item.id === prev) ? prev : firstItem.id
+            listRes.items.some((item) => item.id === prev) ||
+            mapRes.items.some((item) => item.id === prev)
+              ? prev
+              : firstItem.id
           );
         }
       })
@@ -318,7 +328,7 @@ export function MapExplorerPage() {
     return buildings.find((b) => b.id === selectedId) ?? buildings[0] ?? OFFLINE_BUILDINGS[0];
   }, [buildings, detailData, selectedId]);
 
-  const openDetailForBuilding = (building: BuildingItem) => {
+  const openDetailForBuilding = (building: Pick<MapMarkerItem, 'id'>) => {
     setSelectedId(building.id);
     const next = new URLSearchParams(searchParams);
     next.set('view', 'detail');
@@ -348,7 +358,7 @@ export function MapExplorerPage() {
   const effectiveEmpty =
     stateParam === 'empty' || (!effectiveLoading && !effectiveError && buildings.length === 0);
 
-  const visiblePins = buildings.slice(0, 12);
+  const visiblePins = mapMarkers;
   const activeModal =
     authParam === 'preferences'
       ? user !== null
@@ -456,8 +466,9 @@ export function MapExplorerPage() {
               {!effectiveLoading && !effectiveError && !effectiveEmpty && (
                 <>
                   <p className="card-meta" style={{ margin: '0.125rem 0' }}>
-                    Afișate {buildings.length.toLocaleString('ro-RO')} clădiri geocodate (scor ≥
-                    0,80) · folosește căutarea pentru orice adresă din cele 2.799
+                    Afișate în listă {buildings.length.toLocaleString('ro-RO')} din{' '}
+                    {totalBuildings.toLocaleString('ro-RO')} clădiri ·{' '}
+                    {totalMapMarkers.toLocaleString('ro-RO')} geocodate pe hartă (scor ≥ 0,80)
                   </p>
                   {buildings.map((building) => (
                   <button
