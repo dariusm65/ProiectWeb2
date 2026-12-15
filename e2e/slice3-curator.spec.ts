@@ -48,6 +48,10 @@ test.describe('Slice 3: Curator review queue (DS-p39-007) and building photo upl
            geocode_status = 'auto_matched',
            manual_override = FALSE`
       );
+      await pool.query(
+        `DELETE FROM building_photos
+         WHERE building_id IN (SELECT id FROM buildings WHERE external_key = 'e2e-curator-2026-001')`
+      );
     } finally {
       await pool.end();
     }

@@ -45,3 +45,11 @@ Ce am respins / corectat și de ce:
 - În `DS-p39-007` am aliniat pe un rând butoanele din `.form-actions` și am înlocuit etichetele tehnice (`confirmed`, `rejected`, `candidate`, `confirmed_distinct`, `D-015`, `Eroare API`) cu formulări naturale în limba română.
 - La auditul de edge-case-uri am tratat în `handlePhotoUpload` erorile de parsare multipart non-`MulterError` cu răspuns `400` JSON (în loc de `500`) și am adăugat `aria-live="polite"` pe mesajele de confirmare din `CuratorReviewPage.tsx` și `MapExplorerPage.tsx`.
 - Am verificat toate suitele (`lint`, `typecheck`, `npm test` cu 43 de teste pe PostgreSQL 16, `ledger-lint.py`) și testul E2E Playwright.
+
+## 2026-12-15 · Uniformizare word-spacing și clarificare buton „Intră în cont”
+Unealta: Antigravity CLI (`agy`)
+Ce am cerut (pe scurt): uniformizarea spațierii dintre cuvinte (`word-spacing`) pe toate paginile și modalele aplicației și înlocuirea butonului vag „Intră” din bara de navigație cu „Intră în cont”.
+Ce am primit: la verificarea vizuală a aplicației live am observat că textele secundare și ferestrele modale aveau `word-spacing: 0.12em` (mai aerisit decât restul interfeței), iar eticheta „Intră” din header era prea vagă față de tab-urile „Cont nou” / „Am deja cont” din modal.
+Ce am respins / corectat și de ce:
+- Am schimbat `word-spacing` la `normal` în `frontend/src/styles/app.css` (`body`, `.btn`, `.modal`, `.form-select`) pentru o densitate uniformă a textului pe toate paginile (`/`, `/harta`, `/cutremure`, `/ghid`, `/curatori`) și pe ambele teme.
+- Am redenumit butonul din header din „Intră” în „Intră în cont”, am actualizat mock-urile `DS-p39-001`–`005` și am făcut idempotent testul `e2e/slice3-curator.spec.ts`.

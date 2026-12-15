@@ -114,11 +114,11 @@ export function Header({ activeRoute, onOpenAuth }: HeaderProps) {
             </button>
           ) : onOpenAuth ? (
             <button type="button" className="btn btn-accent" onClick={onOpenAuth}>
-              Intră
+              Intră în cont
             </button>
           ) : (
             <Link to="/harta?auth=login" className="btn btn-accent">
-              Intră
+              Intră în cont
             </Link>
           )}
         </div>
