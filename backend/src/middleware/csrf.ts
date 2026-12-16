@@ -11,20 +11,8 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 export function issueCsrfHandler(config: AppConfig): RequestHandler {
   return (req, res) => {
-    const existingNonce = req.cookies?.[CSRF_COOKIE_NAME] as string | undefined;
-    const { nonce, csrfToken } = existingNonce
-      ? (() => {
-          const fresh = createCsrfPair(config.csrfSecret);
-          return fresh;
-        })()
-      : createCsrfPair(config.csrfSecret);
-
-    const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
-    res.cookie(
-      CSRF_COOKIE_NAME,
-      nonce,
-      buildCsrfCookieOptions(config.cookieSecure && isHttps)
-    );
+    const { nonce, csrfToken } = createCsrfPair(config.csrfSecret);
+    res.cookie(CSRF_COOKIE_NAME, nonce, buildCsrfCookieOptions(config.cookieSecure && req.secure));
     res.status(200).json({ csrfToken });
   };
 }

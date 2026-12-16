@@ -51,9 +51,22 @@ export function createApp({ pool, config, staticDir }: AppDependencies): Express
         directives: {
           defaultSrc: ["'self'"],
           scriptSrc: ["'self'"],
+          workerSrc: ["'self'", 'blob:'],
+          childSrc: ["'self'", 'blob:'],
           styleSrc: ["'self'"],
-          imgSrc: ["'self'", 'data:', 'https://*.tile.openstreetmap.org'],
-          connectSrc: ["'self'"],
+          imgSrc: [
+            "'self'",
+            'data:',
+            'blob:',
+            'https://*.tile.openstreetmap.org',
+            'https://tile.openstreetmap.org'
+          ],
+          connectSrc: [
+            "'self'",
+            'https://*.tile.openstreetmap.org',
+            'https://tile.openstreetmap.org',
+            'https://demotiles.maplibre.org'
+          ],
           fontSrc: ["'self'"],
           objectSrc: ["'none'"],
           frameAncestors: ["'none'"],
@@ -119,7 +132,7 @@ export function createApp({ pool, config, staticDir }: AppDependencies): Express
   if (resolvedStaticDir && fs.existsSync(resolvedStaticDir)) {
     app.use(express.static(resolvedStaticDir));
     app.get('*', (req, res, next) => {
-      if (req.path.startsWith('/api/')) {
+      if (req.path.startsWith('/api/') || req.path.startsWith('/uploads/')) {
         next();
         return;
       }

@@ -65,6 +65,15 @@ export function estimateBucharestIntensity(
   return Number(clamped.toFixed(1));
 }
 
+function parseUtcTimestamp(raw: string): Date {
+  const trimmed = raw.trim();
+  const hasTz = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(trimmed);
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(trimmed) && !hasTz) {
+    return new Date(`${trimmed}Z`);
+  }
+  return new Date(trimmed);
+}
+
 function asNumber(val: unknown): number | null {
   if (typeof val === 'number' && Number.isFinite(val)) return val;
   if (typeof val === 'string' && val.trim() !== '') {
@@ -90,9 +99,11 @@ function normalizeRecord(raw: Record<string, unknown>, fallbackId?: unknown): Pa
   const occurredAt =
     timeRaw instanceof Date
       ? timeRaw
-      : typeof timeRaw === 'string' || typeof timeRaw === 'number'
-        ? new Date(timeRaw)
-        : null;
+      : typeof timeRaw === 'string'
+        ? parseUtcTimestamp(timeRaw)
+        : typeof timeRaw === 'number'
+          ? new Date(timeRaw)
+          : null;
 
   const lat = asNumber(raw.lat ?? raw.latitude);
   const lng = asNumber(raw.lng ?? raw.lon ?? raw.longitude);
@@ -147,7 +158,7 @@ function parseFdsnTextFeed(text: string): ParsedInfpEvent[] {
     if (!eventId || !timeStr || lat === null || lng === null || magnitude === null) {
       continue;
     }
-    const occurredAt = new Date(timeStr);
+    const occurredAt = parseUtcTimestamp(timeStr);
     if (Number.isNaN(occurredAt.getTime())) {
       continue;
     }
@@ -411,6 +422,33 @@ export async function ingestSeismicEvent(
   return result;
 }
 
+const INFP_ROLLING_WINDOW_DAYS = 30;
+
+export function buildInfpRequestUrl(feedUrl: string, now: Date = new Date()): string {
+  let url: URL;
+  try {
+    url = new URL(feedUrl);
+  } catch {
+    return feedUrl;
+  }
+
+  if (!url.pathname.includes('/fdsnws/event')) {
+    return feedUrl;
+  }
+
+  if (!url.searchParams.get('orderby')?.trim()) {
+    url.searchParams.set('orderby', 'time');
+  }
+  if (!url.searchParams.get('starttime')?.trim()) {
+    const windowStart = new Date(
+      now.getTime() - INFP_ROLLING_WINDOW_DAYS * 24 * 60 * 60 * 1000
+    );
+    url.searchParams.set('starttime', windowStart.toISOString().slice(0, 19));
+  }
+
+  return url.toString();
+}
+
 export async function pollInfpOnce(
   pool: pg.Pool,
   config: AppConfig,
@@ -421,9 +459,11 @@ export async function pollInfpOnce(
   }
 
   const fetchFn = options.fetchFn ?? fetch;
+  const requestUrl = buildInfpRequestUrl(config.infpFeedUrl);
   try {
-    const response = await fetchFn(config.infpFeedUrl, {
-      headers: { Accept: 'application/json, text/plain;q=0.9, */*;q=0.8' }
+    const response = await fetchFn(requestUrl, {
+      headers: { Accept: 'application/json, text/plain;q=0.9, */*;q=0.8' },
+      signal: AbortSignal.timeout(15_000)
     });
     if (!response.ok) {
       return {
@@ -435,7 +475,9 @@ export async function pollInfpOnce(
       };
     }
     const bodyText = await response.text();
-    const events = parseInfpFeed(bodyText);
+    const events = parseInfpFeed(bodyText).sort(
+      (a, b) => a.occurredAt.getTime() - b.occurredAt.getTime()
+    );
     let ingestedCount = 0;
     let insertedCount = 0;
     for (const event of events) {

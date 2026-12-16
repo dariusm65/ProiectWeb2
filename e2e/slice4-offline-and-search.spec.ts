@@ -230,4 +230,51 @@ test.describe('Slice 4: Offline PWA safety guide (DOD-05) and 5-address search (
       await expect(matchingCard).toBeVisible();
     }
   });
+
+  test('/harta mounts visible MapLibre canvas with zero console/page errors, no default selection, and clean detail open', async ({
+    page
+  }) => {
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        const text = msg.text();
+        // Unauthenticated visitors receive an expected 401 from /api/auth/me on initial load
+        if (text.includes('status of 401 (Unauthorized)')) {
+          return;
+        }
+        consoleErrors.push(text);
+      }
+    });
+    page.on('pageerror', (err) => {
+      pageErrors.push(err.message);
+    });
+
+    await page.goto('/harta');
+
+    const canvas = page.locator('.maplibre-container canvas.maplibregl-canvas');
+    await expect(canvas).toBeVisible();
+    const box = await canvas.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.width).toBeGreaterThan(0);
+    expect(box!.height).toBeGreaterThan(0);
+
+    // No building selected by default
+    await expect(page.locator('.detail-view')).toHaveCount(0);
+    await expect(page.locator('.building-card[aria-current="true"]')).toHaveCount(0);
+    await expect(page).not.toHaveURL(/view=detail/);
+
+    // Clicking a geocoded building opens its detail panel cleanly and renders a single selected highlight
+    const targetCard = page.locator('.building-card', { hasText: 'Calea Victoriei 101' }).first();
+    await expect(targetCard).toBeVisible();
+    await targetCard.click();
+
+    await expect(page.locator('.detail-view')).toBeVisible();
+    await expect(page).toHaveURL(/view=detail/);
+    await expect(page.locator('.selected-building-pin')).toHaveCount(1);
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
 });

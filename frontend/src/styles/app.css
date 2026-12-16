@@ -504,18 +504,38 @@ select:focus-visible {
 }
 
 .map-canvas {
-  position: relative;
-  min-height: calc(100vh - 61px);
+  position: sticky;
+  top: 0;
+  height: calc(100vh - 61px);
+  min-height: 520px;
   overflow: hidden;
   background: var(--color-map-land);
 }
 
-.street-map {
+.maplibre-container {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  display: block;
+}
+
+.selected-building-pin {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #be123c;
+  border: 3px solid #ffffff;
+  box-shadow:
+    0 0 0 4px rgba(190, 18, 60, 0.35),
+    0 4px 12px rgba(15, 23, 42, 0.45);
+  pointer-events: none;
+}
+
+[data-theme='dark'] .selected-building-pin {
+  border-color: #0f172a;
+  box-shadow:
+    0 0 0 4px rgba(251, 113, 133, 0.4),
+    0 4px 12px rgba(0, 0, 0, 0.65);
 }
 
 .map-label {
@@ -1250,6 +1270,8 @@ select:focus-visible {
     border-bottom: 1px solid var(--color-border-subtle);
   }
   .map-canvas {
+    position: relative;
+    height: 520px;
     min-height: 520px;
   }
 }

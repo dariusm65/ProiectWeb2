@@ -91,6 +91,8 @@ Raw sector strings contain casing, trailing whitespace/tabs, missing spaces (`se
 - **Reference city for epicentral distance & estimated felt intensity:** Bucharest (`44.4268, 26.1025`), primary exposure to the Vrancea intermediate-depth seismic source (`CONTEXT.md`, `D-010`).
 - **Feed endpoint (`INFP_FEED_URL` in `backend/src/config.ts`):**
   `https://eida-sc3.infp.ro/fdsnws/event/1/query?format=text&minlat=43.5&maxlat=48.5&minlon=20.0&maxlon=30.0&orderby=time&limit=50`
+- **Automatic FDSNWS query parameters (`buildInfpRequestUrl` in `backend/src/ingest/infp.ts`):**
+  Every FDSNWS `/fdsnws/event` request automatically appends `orderby=time` (newest events first) and a rolling 30-day `starttime` (`YYYY-MM-DDTHH:mm:ss` UTC) when those parameters are not explicitly overridden in `INFP_FEED_URL`.
 - **Polling interval (`INFP_POLL_INTERVAL_MS`):** `60000` ms (`60` seconds) via `backend/src/workers/infpPoller.ts`, keyed idempotently by `event_id` (`seismic_events.event_id`).
 - **Live feed capture (`2026-12-16`):** Observed FDSNWS Event Text (`|`-delimited, 14 columns):
 
@@ -109,4 +111,4 @@ quakeml:apiv2.infp.ro/event/atlas24/2026286/00000018|2026-10-13T12:18:02.003|44.
   - `cols[10]` (`Magnitude`) → `magnitude` (rounded to 1 decimal)
   - `cols[12]` (`EventLocationName`) → `region` (`null` when empty)
   - Derived on ingest: `distanceToBucharestKm` via `haversineKm(lat, lng, 44.4268, 26.1025)` and `estimatedIntensityBucharest` via `estimateBucharestIntensity(magnitude, distanceKm, depthKm)` (`D-010`, `D-014`).
-- **Regression fixtures (`backend/tests/fixtures/`):** `infp-fdsn.txt`, `infp-geojson.json`, and `infp-array.json`, verified in `backend/tests/infp-and-aftershocks.test.ts`.
+- **Regression fixtures (`backend/tests/fixtures/`):** `infp-fdsn.txt`, `infp-geojson.json`, and `infp-array.json`, verified in `backend/tests/infp-and-aftershocks.test.ts` and `backend/tests/infp.test.ts`.

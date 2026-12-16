@@ -63,3 +63,29 @@ Ce am primit:
 - `frontend/public/manifest.webmanifest`, `frontend/index.html` și `frontend/public/sw.js` servesc și precache-uiesc manifestul PWA; `e2e/slice4-offline-and-search.spec.ts` verifică `/manifest.webmanifest`, reîncărcarea offline a paginii `/ghid` (`context.setOffline(true)`) și 5 căutări de adrese din București (cu diacritice, fără diacritice și cu numere stradale).
 - `DATA.md` documentează capturile live din feed-ul FDSNWS INFP, intervalul de polling (`60000 ms`) și regulile de mapare, iar `docs/REQUIREMENTS.md` marchează `HUMAN-02`, `DOD-04` și `DOD-05` ca `OK`.
 Ce am verificat: `npm run lint`, `npm run typecheck`, `npm test` (11 fișiere / 43 teste pe PostgreSQL 16), `npm --prefix frontend run build`, `npm --prefix backend run build`, `npx playwright test` (6 teste E2E trecute) și `python3 docs/agents/tools/ledger-lint.py`.
+
+## 2026-12-16 · Geocodare completă AMCCRS în producție și verificare DOD-01 (92,9%)
+Unealta: Antigravity CLI (`agy`) + execuție CLI în containerul de producție (`geocode-buildings.js`)
+Ce am cerut (pe scurt): rularea geocodării pentru toate clădirile AMCCRS rămase în starea `pending` pe VM-ul Azure și documentarea îndeplinirii pragului de cel puțin 90% (`DOD-01`) în `docs/REQUIREMENTS.md`.
+Ce am primit: la prima rulare pe server, scriptul `geocode-buildings.js` s-a oprit după primele 200 de înregistrări (`processed=200`), deoarece are o limită implicită de lot per execuție, iar la finalul celor 12 loturi 31 de clădiri au rămas în statusul `pending` deși aveau coordonate.
+Ce am respins / corectat și de ce:
+- Am rulat 12 loturi secvențiale (`nohup` pe VM-ul Azure) până la epuizarea cozii neprocesate, ajungând la **2.600 / 2.799 clădiri cu coordonate (92,9%)**, dintre care **2.569 `auto_matched` (91,8%)** vizibile pe hartă.
+- Am verificat în PostgreSQL că cele 31 de clădiri rămase în `pending` sunt potrivirile cu scor de încredere sub `0,80` (`needsReview`), păstrate intenționat în afara hărții publice până la validarea în `/curatori`.
+- Am actualizat `DOD-01` la `OK` în `docs/REQUIREMENTS.md` cu cifrele exacte din producție și am validat registrele cu `ledger-lint.py`.
+
+## 2026-12-16 · Reparație hartă GeoJSON clustering, actualizare poller INFP și audit final cu sub-agenții
+Unealta: Antigravity CLI (`agy`) + 4 sub-agenți de review (`Code Quality`, `OWASP Security`, `Requirements & DOD`, `Data & Ledger`)
+Ce am cerut (pe scurt):
+- Repararea hărții `/harta` (`MapExplorerPage.tsx` și `app.css`) prin montare imediată MapLibre GL pe București (`[26.1025, 44.4268]`, `zoom: 12`) cu `ResizeObserver`, eliminarea auto-selecției la încărcare (`selectedId = null` implicit), înlocuirea pinilor DOM/SVG suprapuși cu o sursă GeoJSON cu clustering nativ (`cluster: true`, `clusterMaxZoom: 14`, `clusterRadius: 50`) și evidențiere unică cu `flyTo(zoom: 16.5)`.
+- Actualizarea poller-ului INFP (`backend/src/ingest/infp.ts`) pentru a include automat `orderby=time` și o fereastră mobilă de 30 de zile `starttime`, cu teste în `backend/tests/infp.test.ts` și documentare în `DATA.md`.
+- Rularea sub-agenților de review, remedierea problemelor găsite, actualizarea `docs/REQUIREMENTS.md` și verificarea completă locală.
+Ce am primit:
+- Sub-agentul `Code Quality` a semnalat: sortarea inversă (`orderby=time` returnează cele mai noi evenimente primele, ceea ce rupea gruparea replicilor dacă nu se sortează crescător înainte de ingestie), lipsa timeout-ului pe `fetch` în `pollInfpOnce`, parsarea timestamp-urilor FDSNWS fără sufix `Z` în ora locală, desincronizarea `popstate` și recreearea markerului/`flyTo` la sosirea `detailData` pe `/harta`, lipsa `position: sticky` pe `.map-canvas` și fallback-ul SPA pe `/uploads/*` inexistente.
+- Sub-agentul `OWASP Security` a semnalat: fallback-ul secret opțional din `createEarthquakesRouter` (`p39-felt-anon-salt`), flag-ul condiționat `Secure` din `issueCsrfHandler` și lipsa limitei superioare pe parametrul `page` (risc de overflow `OFFSET` în PostgreSQL).
+- Sub-agenții `Requirements & DOD` și `Data & Ledger` au confirmat conformitatea vocabularului `CONTEXT.md`, integritatea SHA-256 pentru CSV-ul AMCCRS și au semnalat că `MUST-07` și `DOD-02` trebuie să rămână `PARTIAL` (statistici per-sector parțial hardcodate în `StatsSafetyPage.tsx`, respectiv fereastra de 14 zile încă neîmplinită) și că utilizarea `maplibre-gl` în locul Leaflet necesită o propunere de actualizare pentru `D-006`/`C-007`.
+Ce am respins / corectat și de ce:
+- Am instalat `maplibre-gl`, am configurat CSP în `backend/src/app.ts` (`workerSrc`/`childSrc` `blob:`, `tile.openstreetmap.org` și `demotiles.maplibre.org`), am implementat clustering-ul GeoJSON pe `/harta` cu `position: sticky`, sincronizare `searchParams`/`popstate` și `selectedId = null` implicit, și am actualizat `e2e/slice4-offline-and-search.spec.ts`.
+- Am actualizat `backend/src/ingest/infp.ts` cu `buildInfpRequestUrl`, parsare UTC explicită (`parseUtcTimestamp`), sortare cronologică crescătoare înainte de ingestie și `AbortSignal.timeout(15_000)`.
+- Am eliminat fallback-ul secret din `backend/src/routes/earthquakes.ts`, am aliniat `issueCsrfHandler` la `config.cookieSecure`, am limitat `page` la `100_000` și am exclus `/uploads/` din fallback-ul SPA.
+- Am actualizat `docs/REQUIREMENTS.md` (`MUST-01`–`MUST-06`, `TECH-01`, `TECH-04`, `TWIST-01` → `OK`; `MUST-07`, `DOD-02` → `PARTIAL`) și `DATA.md`.
+Ce am verificat: `npm run lint`, `npm run typecheck`, `npm test` (12 fișiere / 47 teste pe PostgreSQL 16), `npm --prefix frontend run build`, `npm --prefix backend run build`, `npx playwright test` (7 teste E2E) și `python3 docs/agents/tools/ledger-lint.py`.

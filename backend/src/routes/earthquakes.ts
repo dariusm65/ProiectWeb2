@@ -17,7 +17,7 @@ const listEarthquakesQuerySchema = z.object({
     .enum(['true', 'false'])
     .optional()
     .transform((v) => v === 'true'),
-  page: z.coerce.number().int().min(1).default(1),
+  page: z.coerce.number().int().min(1).max(100_000).default(1),
   limit: z.coerce.number().int().min(1).max(200).default(50)
 });
 
@@ -104,11 +104,9 @@ function mapFeltRow(row: FeltReportRow) {
   };
 }
 
-export function createEarthquakesRouter(pool: pg.Pool, config?: AppConfig): Router {
+export function createEarthquakesRouter(pool: pg.Pool, config: AppConfig): Router {
   const router = Router();
-  const feltRateLimit: RequestHandler = config
-    ? createDbAuthRateLimiter(pool, config)
-    : (_req, _res, next) => next();
+  const feltRateLimit: RequestHandler = createDbAuthRateLimiter(pool, config);
 
   router.get('/', async (req, res, next) => {
     try {
@@ -283,18 +281,16 @@ export function createEarthquakesRouter(pool: pg.Pool, config?: AppConfig): Rout
       }
 
       let userId: string | null = null;
-      if (config) {
-        const parsedCookie = parseSessionCookie(
-          req.cookies?.[SESSION_COOKIE_NAME] as string | undefined,
-          config.sessionSecret
+      const parsedCookie = parseSessionCookie(
+        req.cookies?.[SESSION_COOKIE_NAME] as string | undefined,
+        config.sessionSecret
+      );
+      if (parsedCookie) {
+        const sessRes = await pool.query<{ user_id: string }>(
+          `SELECT user_id FROM sessions WHERE token_hash = $1 AND expires_at > NOW() LIMIT 1`,
+          [parsedCookie.tokenHash]
         );
-        if (parsedCookie) {
-          const sessRes = await pool.query<{ user_id: string }>(
-            `SELECT user_id FROM sessions WHERE token_hash = $1 AND expires_at > NOW() LIMIT 1`,
-            [parsedCookie.tokenHash]
-          );
-          userId = sessRes.rows[0]?.user_id ?? null;
-        }
+        userId = sessRes.rows[0]?.user_id ?? null;
       }
 
       const body = req.body as z.infer<typeof feltReportSchema>;
@@ -308,7 +304,7 @@ export function createEarthquakesRouter(pool: pg.Pool, config?: AppConfig): Rout
         ? `user:${userId}`
         : `anon:${req.ip ?? 'unknown'}`;
       const reporterHash = crypto
-        .createHmac('sha256', config?.sessionSecret ?? 'p39-felt-anon-salt')
+        .createHmac('sha256', config.sessionSecret)
         .update(rawFingerprint)
         .digest('hex');
 

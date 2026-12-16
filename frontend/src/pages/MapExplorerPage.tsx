@@ -1,5 +1,18 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent
+} from 'react';
 import { useSearchParams } from 'react-router-dom';
+import * as maplibregl from 'maplibre-gl';
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+import 'maplibre-gl/dist/maplibre-gl.css';
+
+maplibregl.setWorkerUrl(maplibreWorkerUrl);
 import {
   ApiError,
   fetchBuildingDetail,
@@ -40,14 +53,34 @@ const FILTER_CHIPS: FilterChipConfig[] = [
   { id: 'uncategorized', label: 'Neîncadrate', dotColor: 'var(--color-risk-unclassified)' }
 ];
 
-const FALLBACK_PIN_POSITIONS: Array<{ top: string; left: string }> = [
-  { top: '23%', left: '26%' },
-  { top: '63%', left: '41%' },
-  { top: '41%', left: '46%' },
-  { top: '34%', left: '65%' },
-  { top: '22%', left: '61%' },
-  { top: '68%', left: '68%' }
-];
+const BUCHAREST_CENTER: [number, number] = [26.1025, 44.4268];
+const BUCHAREST_DEFAULT_ZOOM = 12;
+const SELECTED_BUILDING_ZOOM = 16.5;
+const MAP_SOURCE_ID = 'buildings';
+const CLUSTER_LAYER_ID = 'clusters';
+const CLUSTER_COUNT_LAYER_ID = 'cluster-count';
+const UNCLUSTERED_LAYER_ID = 'unclustered-point';
+
+const OSM_RASTER_STYLE: maplibregl.StyleSpecification = {
+  version: 8,
+  glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
+  sources: {
+    osm: {
+      type: 'raster',
+      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+      tileSize: 256,
+      maxzoom: 19,
+      attribution: '© OpenStreetMap contributors'
+    }
+  },
+  layers: [
+    {
+      id: 'osm-tiles',
+      type: 'raster',
+      source: 'osm'
+    }
+  ]
+};
 
 function getRiskLabel(risk: RiskCategory): string {
   switch (risk) {
@@ -85,24 +118,6 @@ function getRiskBadgeStyle(risk: RiskCategory): CSSProperties {
       return { background: 'var(--color-risk-consolidated)', color: '#ffffff' };
     case 'uncategorized':
       return { background: 'var(--color-risk-unclassified)', color: '#ffffff' };
-  }
-}
-
-function getPinBackground(risk: RiskCategory): string {
-  switch (risk) {
-    case 'RsI':
-      return 'var(--rs1)';
-    case 'RsII':
-      return 'var(--rs2)';
-    case 'RsIII':
-      return 'var(--rs3)';
-    case 'RsIV':
-      return 'var(--rs4)';
-    case 'consolidated':
-      return 'var(--color-risk-consolidated)';
-    case 'uncategorized':
-    case 'urgency':
-      return 'var(--color-risk-unclassified)';
   }
 }
 
@@ -174,27 +189,12 @@ function formatLatestQuake(quake: EarthquakeItem): string {
   return `Ultimul cutremur ${region}: ${mag} ${quake.magnitudeType} · ${Math.round(quake.distanceToBucharestKm)} km · ${ago} (${timeStr})`;
 }
 
-function getPinCoordinates(
-  building: Pick<MapMarkerItem, 'lat' | 'lng'>,
-  index: number
-): { top: string; left: string } {
-  if (building.lat !== null && building.lng !== null) {
-    const minLat = 44.418;
-    const maxLat = 44.455;
-    const minLng = 26.075;
-    const maxLng = 26.135;
-    const topPct = Math.min(82, Math.max(14, ((maxLat - building.lat) / (maxLat - minLat)) * 68 + 14));
-    const leftPct = Math.min(84, Math.max(14, ((building.lng - minLng) / (maxLng - minLng)) * 70 + 14));
-    return { top: `${topPct.toFixed(1)}%`, left: `${leftPct.toFixed(1)}%` };
-  }
-  return FALLBACK_PIN_POSITIONS[index % FALLBACK_PIN_POSITIONS.length] ?? { top: '23%', left: '26%' };
-}
-
 export function MapExplorerPage() {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const initialQuery = searchParams.get('q') ?? '';
+  const initialBuildingParam = searchParams.get('building');
   const viewParam = searchParams.get('view') === 'detail' ? 'detail' : 'list';
   const authParam = searchParams.get('auth');
   const stateParam = searchParams.get('state');
@@ -211,7 +211,13 @@ export function MapExplorerPage() {
   const [loading, setLoading] = useState<boolean>(false);
   const [loadError, setLoadError] = useState<boolean>(false);
 
-  const [selectedId, setSelectedId] = useState<string>(OFFLINE_BUILDINGS[0]?.id ?? 'offline-1');
+  const [selectedId, setSelectedId] = useState<string | null>(initialBuildingParam);
+  const mapContainerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  const mapLoadedRef = useRef<boolean>(false);
+  const selectedMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const lastFlyToKeyRef = useRef<string | null>(null);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
   const [detailData, setDetailData] = useState<BuildingDetailResponse | null>(null);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoCaption, setPhotoCaption] = useState<string>('');
@@ -229,6 +235,11 @@ export function MapExplorerPage() {
   useEffect(() => {
     const paramQ = searchParams.get('q') ?? '';
     setSearchQuery(paramQ);
+    const paramBuilding = searchParams.get('building');
+    setSelectedId(paramBuilding);
+    if (!paramBuilding) {
+      setDetailData(null);
+    }
   }, [searchParams]);
 
   useEffect(() => {
@@ -263,15 +274,6 @@ export function MapExplorerPage() {
         );
         setMapMarkers(mapRes.items);
         setTotalMapMarkers(mapRes.total);
-        const firstItem = listRes.items[0];
-        if (firstItem) {
-          setSelectedId((prev) =>
-            listRes.items.some((item) => item.id === prev) ||
-            mapRes.items.some((item) => item.id === prev)
-              ? prev
-              : firstItem.id
-          );
-        }
       })
       .catch((err) => {
         if (controller.signal.aborted) return;
@@ -322,24 +324,273 @@ export function MapExplorerPage() {
   }, [viewParam, selectedId]);
 
   const activeBuilding = useMemo<BuildingItem | undefined>(() => {
+    if (!selectedId) {
+      return undefined;
+    }
     if (detailData && detailData.building.id === selectedId) {
       return detailData.building;
     }
-    return buildings.find((b) => b.id === selectedId) ?? buildings[0] ?? OFFLINE_BUILDINGS[0];
+    return (
+      buildings.find((b) => b.id === selectedId) ??
+      OFFLINE_BUILDINGS.find((b) => b.id === selectedId)
+    );
   }, [buildings, detailData, selectedId]);
 
-  const openDetailForBuilding = (building: Pick<MapMarkerItem, 'id'>) => {
-    setSelectedId(building.id);
+  const selectedMapMarker = useMemo<MapMarkerItem | undefined>(() => {
+    if (!selectedId) {
+      return undefined;
+    }
+    if (detailData && detailData.building.id === selectedId) {
+      return detailData.building;
+    }
+    return (
+      buildings.find((b) => b.id === selectedId) ??
+      mapMarkers.find((m) => m.id === selectedId) ??
+      OFFLINE_BUILDINGS.find((b) => b.id === selectedId)
+    );
+  }, [buildings, detailData, mapMarkers, selectedId]);
+
+  const openDetailForBuilding = useCallback(
+    (building: Pick<MapMarkerItem, 'id'>) => {
+      setSelectedId(building.id);
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
+        next.set('view', 'detail');
+        next.set('building', building.id);
+        return next;
+      });
+    },
+    [setSearchParams]
+  );
+
+  const openDetailRef = useRef(openDetailForBuilding);
+  openDetailRef.current = openDetailForBuilding;
+
+  const handleBackToList = () => {
+    setSelectedId(null);
+    setDetailData(null);
     const next = new URLSearchParams(searchParams);
-    next.set('view', 'detail');
+    next.delete('view');
+    next.delete('building');
     setSearchParams(next);
   };
 
-  const handleBackToList = () => {
-    const next = new URLSearchParams(searchParams);
-    next.delete('view');
-    setSearchParams(next);
-  };
+  const buildingsGeoJson = useMemo<GeoJSON.FeatureCollection<GeoJSON.Point>>(
+    () => ({
+      type: 'FeatureCollection',
+      features: mapMarkers
+        .filter(
+          (m): m is MapMarkerItem & { lat: number; lng: number } =>
+            typeof m.lat === 'number' &&
+            Number.isFinite(m.lat) &&
+            typeof m.lng === 'number' &&
+            Number.isFinite(m.lng)
+        )
+        .map((m) => ({
+          type: 'Feature',
+          geometry: {
+            type: 'Point',
+            coordinates: [m.lng, m.lat]
+          },
+          properties: {
+            id: m.id,
+            riskCategory: m.riskCategory,
+            normalizedAddress: m.normalizedAddress,
+            sector: m.sector
+          }
+        }))
+    }),
+    [mapMarkers]
+  );
+
+  const buildingsGeoJsonRef = useRef(buildingsGeoJson);
+  buildingsGeoJsonRef.current = buildingsGeoJson;
+
+  useEffect(() => {
+    const container = mapContainerRef.current;
+    if (!container) return;
+
+    const map = new maplibregl.Map({
+      container,
+      style: OSM_RASTER_STYLE,
+      center: BUCHAREST_CENTER,
+      zoom: BUCHAREST_DEFAULT_ZOOM,
+      attributionControl: false
+    });
+    mapRef.current = map;
+
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left');
+
+    const resizeObserver = new ResizeObserver(() => {
+      map.resize();
+    });
+    resizeObserver.observe(container);
+
+    const rafId = window.requestAnimationFrame(() => {
+      map.resize();
+    });
+
+    map.once('load', () => {
+      map.resize();
+      map.addSource(MAP_SOURCE_ID, {
+        type: 'geojson',
+        data: buildingsGeoJsonRef.current,
+        cluster: true,
+        clusterMaxZoom: 14,
+        clusterRadius: 50
+      });
+
+      map.addLayer({
+        id: CLUSTER_LAYER_ID,
+        type: 'circle',
+        source: MAP_SOURCE_ID,
+        filter: ['has', 'point_count'],
+        paint: {
+          'circle-color': ['step', ['get', 'point_count'], '#1e293b', 25, '#334155', 100, '#be123c'],
+          'circle-radius': ['step', ['get', 'point_count'], 16, 25, 20, 100, 24],
+          'circle-stroke-width': 2,
+          'circle-stroke-color': '#ffffff'
+        }
+      });
+
+      map.addLayer({
+        id: CLUSTER_COUNT_LAYER_ID,
+        type: 'symbol',
+        source: MAP_SOURCE_ID,
+        filter: ['has', 'point_count'],
+        layout: {
+          'text-field': ['get', 'point_count_abbreviated'],
+          'text-font': ['Noto Sans Bold'],
+          'text-size': 12
+        },
+        paint: {
+          'text-color': '#ffffff'
+        }
+      });
+
+      map.addLayer({
+        id: UNCLUSTERED_LAYER_ID,
+        type: 'circle',
+        source: MAP_SOURCE_ID,
+        filter: ['!', ['has', 'point_count']],
+        paint: {
+          'circle-color': [
+            'match',
+            ['get', 'riskCategory'],
+            'RsI',
+            '#be123c',
+            'RsII',
+            '#e11d48',
+            'RsIII',
+            '#f59e0b',
+            'RsIV',
+            '#fb7185',
+            'urgency',
+            '#60a5fa',
+            'consolidated',
+            '#10b981',
+            'uncategorized',
+            '#94a3b8',
+            '#94a3b8'
+          ],
+          'circle-radius': 6.5,
+          'circle-stroke-width': 1.5,
+          'circle-stroke-color': '#0f172a'
+        }
+      });
+
+      map.on('click', CLUSTER_LAYER_ID, (e) => {
+        const features = map.queryRenderedFeatures(e.point, { layers: [CLUSTER_LAYER_ID] });
+        const cluster = features[0];
+        if (!cluster || cluster.geometry.type !== 'Point') return;
+        const clusterId = Number(cluster.properties?.cluster_id);
+        const source = map.getSource(MAP_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
+        if (!source || !Number.isFinite(clusterId)) return;
+        const coords = cluster.geometry.coordinates as [number, number];
+        void source
+          .getClusterExpansionZoom(clusterId)
+          .then((zoom) => {
+            if (mapRef.current !== map) return;
+            map.easeTo({ center: coords, zoom });
+          })
+          .catch(() => undefined);
+      });
+
+      map.on('click', UNCLUSTERED_LAYER_ID, (e) => {
+        const feature = e.features?.[0];
+        const id = feature?.properties?.id;
+        if (typeof id === 'string') {
+          openDetailRef.current({ id });
+        }
+      });
+
+      const setPointer = () => {
+        map.getCanvas().style.cursor = 'pointer';
+      };
+      const resetPointer = () => {
+        map.getCanvas().style.cursor = '';
+      };
+      map.on('mouseenter', CLUSTER_LAYER_ID, setPointer);
+      map.on('mouseleave', CLUSTER_LAYER_ID, resetPointer);
+      map.on('mouseenter', UNCLUSTERED_LAYER_ID, setPointer);
+      map.on('mouseleave', UNCLUSTERED_LAYER_ID, resetPointer);
+
+      mapLoadedRef.current = true;
+    });
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      resizeObserver.disconnect();
+      selectedMarkerRef.current?.remove();
+      selectedMarkerRef.current = null;
+      mapLoadedRef.current = false;
+      map.remove();
+      mapRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoadedRef.current) return;
+    const source = map.getSource(MAP_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
+    if (source) {
+      source.setData(buildingsGeoJson);
+    }
+  }, [buildingsGeoJson]);
+
+  useEffect(() => {
+    selectedMarkerRef.current?.remove();
+    selectedMarkerRef.current = null;
+
+    const map = mapRef.current;
+    if (!map || !selectedId || !selectedMapMarker) {
+      lastFlyToKeyRef.current = null;
+      return;
+    }
+    const { lat, lng } = selectedMapMarker;
+    if (typeof lat !== 'number' || !Number.isFinite(lat) || typeof lng !== 'number' || !Number.isFinite(lng)) {
+      return;
+    }
+
+    const pinEl = document.createElement('div');
+    pinEl.className = 'selected-building-pin';
+    pinEl.setAttribute('aria-label', selectedMapMarker.normalizedAddress);
+
+    const marker = new maplibregl.Marker({ element: pinEl })
+      .setLngLat([lng, lat])
+      .addTo(map);
+    selectedMarkerRef.current = marker;
+
+    const flyKey = `${selectedId}:${lat}:${lng}`;
+    if (lastFlyToKeyRef.current !== flyKey) {
+      lastFlyToKeyRef.current = flyKey;
+      map.flyTo({
+        center: [lng, lat],
+        zoom: SELECTED_BUILDING_ZOOM,
+        essential: true
+      });
+    }
+  }, [selectedId, selectedMapMarker]);
 
   const closeAuthModal = useCallback(() => {
     const next = new URLSearchParams(searchParams);
@@ -358,7 +609,6 @@ export function MapExplorerPage() {
   const effectiveEmpty =
     stateParam === 'empty' || (!effectiveLoading && !effectiveError && buildings.length === 0);
 
-  const visiblePins = mapMarkers;
   const activeModal =
     authParam === 'preferences'
       ? user !== null
@@ -569,7 +819,15 @@ export function MapExplorerPage() {
                         />
                         {photo.caption ? (
                           <figcaption className="card-meta">{photo.caption}</figcaption>
-                        ) : null}
+                        ) : (
+            <div className="detail-view">
+              <button type="button" className="back-btn" onClick={handleBackToList}>
+                <span aria-hidden="true">←</span>
+                <span>Înapoi la listă</span>
+              </button>
+              <div className="state-box">Se încarcă detaliile clădirii...</div>
+            </div>
+          )}
                       </figure>
                     ))}
                   </div>
@@ -604,6 +862,9 @@ export function MapExplorerPage() {
                           );
                           setPhotoFile(null);
                           setPhotoCaption('');
+                          if (photoInputRef.current) {
+                            photoInputRef.current.value = '';
+                          }
                           setPhotoSuccess('Fotografia a fost încărcată.');
                         })
                         .catch((err: unknown) => {
@@ -620,6 +881,7 @@ export function MapExplorerPage() {
                       Adaugă fotografie (max 5 MB · JPEG, PNG, WebP)
                     </label>
                     <input
+                      ref={photoInputRef}
                       id="building-photo-input"
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
@@ -631,7 +893,7 @@ export function MapExplorerPage() {
                     />
                     <input
                       type="text"
-                      className="input"
+                      className="field-input"
                       placeholder="Descriere opțională (ex. Fațadă principală)"
                       value={photoCaption}
                       onChange={(e) => setPhotoCaption(e.target.value)}
@@ -658,144 +920,22 @@ export function MapExplorerPage() {
                 ) : null}
               </div>
             </div>
-          ) : null}
+          ) : (
+            <div className="detail-view">
+              <button type="button" className="back-btn" onClick={handleBackToList}>
+                <span aria-hidden="true">←</span>
+                <span>Înapoi la listă</span>
+              </button>
+              <div className="state-box">Se încarcă detaliile clădirii...</div>
+            </div>
+          )}
         </aside>
 
         <section
           className="map-canvas"
-          aria-label="Harta străzilor din centrul Bucureștiului"
+          aria-label="Harta interactivă a clădirilor expertizate din București"
         >
-          <svg
-            className="street-map"
-            viewBox="0 0 1060 840"
-            preserveAspectRatio="xMidYMid slice"
-            aria-hidden="true"
-          >
-            <path
-              d="M55 280 L195 265 L210 475 L70 490 Z"
-              fill="var(--color-map-park)"
-            />
-            <path
-              d="M60 660 L230 695 L205 790 L45 765 Z"
-              fill="var(--color-map-park)"
-            />
-
-            <g
-              fill="none"
-              stroke="var(--color-map-minor)"
-              strokeWidth="3"
-              strokeLinecap="round"
-            >
-              <path d="M0 95 L1060 85" />
-              <path d="M0 245 L1060 232" />
-              <path d="M0 390 L1060 375" />
-              <path d="M0 525 L1060 510" />
-              <path d="M110 0 L135 840" />
-              <path d="M365 0 L395 840" />
-              <path d="M585 0 L615 840" />
-              <path d="M845 0 L875 840" />
-            </g>
-
-            <path
-              d="M0 615 Q260 640 520 675 T1060 725"
-              fill="none"
-              stroke="var(--color-map-water)"
-              strokeWidth="26"
-              strokeLinecap="round"
-            />
-
-            <g
-              fill="none"
-              stroke="var(--color-map-casing)"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M0 165 L1060 155" strokeWidth="10" />
-              <path d="M180 0 L240 840" strokeWidth="9" />
-              <path d="M695 0 L715 840" strokeWidth="10" />
-              <path d="M0 330 L920 312" strokeWidth="9" />
-              <path d="M295 545 L620 555" strokeWidth="11" />
-            </g>
-            <g
-              fill="none"
-              stroke="var(--color-map-road)"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M0 165 L1060 155" strokeWidth="7" />
-              <path d="M180 0 L240 840" strokeWidth="6" />
-              <path d="M695 0 L715 840" strokeWidth="7" />
-              <path d="M0 330 L920 312" strokeWidth="6" />
-              <path d="M295 545 L620 555" strokeWidth="8" />
-            </g>
-
-            <g
-              fill="none"
-              stroke="var(--color-map-casing)"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M245 0 L292 225 L320 435 L335 640" strokeWidth="14" />
-              <path d="M435 0 L470 140 L488 295 L502 440 L515 655" strokeWidth="16" />
-              <path d="M0 455 L320 435 L502 440 L1060 418" strokeWidth="15" />
-              <path d="M0 595 Q265 620 525 655 T1060 704" strokeWidth="12" />
-              <circle cx="470" cy="140" r="14" strokeWidth="10" />
-              <circle cx="502" cy="440" r="15" strokeWidth="10" />
-            </g>
-            <g
-              fill="none"
-              stroke="var(--color-map-road)"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M245 0 L292 225 L320 435 L335 640" strokeWidth="10.5" />
-              <path d="M435 0 L470 140 L488 295 L502 440 L515 655" strokeWidth="12" />
-              <path d="M0 455 L320 435 L502 440 L1060 418" strokeWidth="11.5" />
-              <path d="M0 595 Q265 620 525 655 T1060 704" strokeWidth="9" />
-              <circle
-                cx="470"
-                cy="140"
-                r="14"
-                strokeWidth="7"
-                fill="var(--color-map-land)"
-              />
-              <circle
-                cx="502"
-                cy="440"
-                r="15"
-                strokeWidth="7"
-                fill="var(--color-map-land)"
-              />
-            </g>
-
-            <text className="map-landmark" x="494" y="138">
-              Piața Romană
-            </text>
-            <text className="map-landmark" x="526" y="424">
-              Piața Universității
-            </text>
-            <text className="map-label" transform="translate(284 295) rotate(82)">
-              Calea Victoriei
-            </text>
-            <text className="map-label" transform="translate(466 220) rotate(84)">
-              Bd. Magheru
-            </text>
-            <text className="map-label" transform="translate(490 500) rotate(84)">
-              Bd. Nicolae Bălcescu
-            </text>
-            <text className="map-label" x="95" y="436">
-              Bd. Regina Elisabeta
-            </text>
-            <text className="map-label" x="336" y="534">
-              Str. Lipscani
-            </text>
-            <text className="map-label" x="155" y="590">
-              Splaiul Independenței
-            </text>
-            <text className="map-landmark" x="95" y="385">
-              Parcul Cișmigiu
-            </text>
-          </svg>
+          <div ref={mapContainerRef} className="maplibre-container" />
 
           {latestQuake && (
             <span className="quake-strip">
@@ -807,64 +947,6 @@ export function MapExplorerPage() {
               {formatLatestQuake(latestQuake)}
             </span>
           )}
-
-          {visiblePins.map((building, index) => {
-            const pos = getPinCoordinates(building, index);
-            const isSelected = selectedId === building.id;
-            const title = `${building.normalizedAddress} · ${getRiskLabel(building.riskCategory)}`;
-
-            if (building.riskCategory === 'urgency') {
-              return (
-                <button
-                  key={building.id}
-                  type="button"
-                  className={`urgency-marker${isSelected ? ' selected' : ''}`}
-                  style={{
-                    top: pos.top,
-                    left: pos.left,
-                    outline: isSelected ? '2.5px solid var(--color-text-primary)' : undefined
-                  }}
-                  title={title}
-                  aria-label={title}
-                  onClick={() => openDetailForBuilding(building)}
-                />
-              );
-            }
-
-            const isConsolidated = building.riskCategory === 'consolidated';
-            const isRs4 = building.riskCategory === 'RsIV';
-
-            return (
-              <button
-                key={building.id}
-                type="button"
-                className={`teardrop${isRs4 ? ' rs4' : ''}${isSelected ? ' selected' : ''}`}
-                style={{
-                  top: pos.top,
-                  left: pos.left,
-                  background: getPinBackground(building.riskCategory)
-                }}
-                title={title}
-                aria-label={title}
-                onClick={() => openDetailForBuilding(building)}
-              >
-                {isConsolidated ? (
-                  <span className="pin-check" aria-hidden="true">
-                    ✓
-                  </span>
-                ) : (
-                  <span className="pin-dot" aria-hidden="true" />
-                )}
-              </button>
-            );
-          })}
-
-          <div className="group-bubble" style={{ top: '17%', left: '43%' }} aria-label="Grup de 14 clădiri">
-            14
-          </div>
-          <div className="group-bubble" style={{ top: '52%', left: '57%' }} aria-label="Grup de 29 clădiri">
-            29
-          </div>
 
           <div className="map-legend" aria-label="Legendă culori">
             <span className="legend-item">

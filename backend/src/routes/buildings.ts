@@ -22,7 +22,7 @@ const listBuildingsQuerySchema = z
       .enum(['true', 'false'])
       .optional()
       .transform((v) => v === 'true'),
-    page: z.coerce.number().int().min(1).default(1),
+    page: z.coerce.number().int().min(1).max(100_000).default(1),
     limit: z.coerce.number().int().min(1).max(3000).default(50)
   })
   .refine((data) => data.mapOnly || data.limit <= 500, {
@@ -32,7 +32,7 @@ const listBuildingsQuerySchema = z
 
 const reviewQueueQuerySchema = z.object({
   filter: z.enum(['all', 'geocode', 'duplicate']).default('all'),
-  page: z.coerce.number().int().min(1).default(1),
+  page: z.coerce.number().int().min(1).max(100_000).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(25)
 });
 
