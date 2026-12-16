@@ -61,13 +61,13 @@ export function createApp({ pool, config, staticDir }: AppDependencies): Express
             'blob:',
             'https://*.tile.openstreetmap.org',
             'https://tile.openstreetmap.org',
-            'https://*.basemaps.cartocdn.com'
+            'https://server.arcgisonline.com'
           ],
           connectSrc: [
             "'self'",
             'https://*.tile.openstreetmap.org',
             'https://tile.openstreetmap.org',
-            'https://*.basemaps.cartocdn.com',
+            'https://server.arcgisonline.com',
             'https://demotiles.maplibre.org'
           ],
           fontSrc: ["'self'"],

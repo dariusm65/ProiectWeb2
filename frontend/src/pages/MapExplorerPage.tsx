@@ -57,21 +57,23 @@ const BUCHAREST_CENTER: [number, number] = [26.1025, 44.4268];
 const BUCHAREST_DEFAULT_ZOOM = 12;
 const SELECTED_BUILDING_ZOOM = 16.5;
 const MAP_SOURCE_ID = 'buildings';
-const BASEMAP_SOURCE_ID = 'carto-basemap';
+const BASEMAP_SOURCE_ID = 'esri-basemap';
+const DARK_LABELS_SOURCE_ID = 'esri-dark-labels-src';
+const DARK_LABELS_LAYER_ID = 'esri-dark-labels';
 const CLUSTER_LAYER_ID = 'clusters';
 const CLUSTER_COUNT_LAYER_ID = 'cluster-count';
 const UNCLUSTERED_LAYER_ID = 'unclustered-point';
 
-const CARTO_LIGHT_TILES = [
-  'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
-  'https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
-  'https://c.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png'
+const ESRI_LIGHT_TILES = [
+  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'
 ];
 
-const CARTO_DARK_TILES = [
-  'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png',
-  'https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png',
-  'https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png'
+const ESRI_DARK_BASE_TILES = [
+  'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'
+];
+
+const ESRI_DARK_LABELS_TILES = [
+  'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}'
 ];
 
 function createBasemapStyle(isDark: boolean): maplibregl.StyleSpecification {
@@ -81,17 +83,31 @@ function createBasemapStyle(isDark: boolean): maplibregl.StyleSpecification {
     sources: {
       [BASEMAP_SOURCE_ID]: {
         type: 'raster',
-        tiles: isDark ? CARTO_DARK_TILES : CARTO_LIGHT_TILES,
+        tiles: isDark ? ESRI_DARK_BASE_TILES : ESRI_LIGHT_TILES,
         tileSize: 256,
         maxzoom: 19,
-        attribution: '© OpenStreetMap contributors © CARTO'
+        attribution: '© Esri, OpenStreetMap contributors'
+      },
+      [DARK_LABELS_SOURCE_ID]: {
+        type: 'raster',
+        tiles: ESRI_DARK_LABELS_TILES,
+        tileSize: 256,
+        maxzoom: 19
       }
     },
     layers: [
       {
-        id: 'carto-basemap-tiles',
+        id: 'esri-basemap-tiles',
         type: 'raster',
         source: BASEMAP_SOURCE_ID
+      },
+      {
+        id: DARK_LABELS_LAYER_ID,
+        type: 'raster',
+        source: DARK_LABELS_SOURCE_ID,
+        layout: {
+          visibility: isDark ? 'visible' : 'none'
+        }
       }
     ]
   };
@@ -467,10 +483,13 @@ export function MapExplorerPage() {
 
     const themeObserver = new MutationObserver(() => {
       if (!mapLoadedRef.current) return;
+      const darkNow = document.documentElement.dataset.theme === 'dark';
       const source = map.getSource(BASEMAP_SOURCE_ID) as maplibregl.RasterTileSource | undefined;
       if (source) {
-        const darkNow = document.documentElement.dataset.theme === 'dark';
-        source.setTiles(darkNow ? CARTO_DARK_TILES : CARTO_LIGHT_TILES);
+        source.setTiles(darkNow ? ESRI_DARK_BASE_TILES : ESRI_LIGHT_TILES);
+      }
+      if (map.getLayer(DARK_LABELS_LAYER_ID)) {
+        map.setLayoutProperty(DARK_LABELS_LAYER_ID, 'visibility', darkNow ? 'visible' : 'none');
       }
     });
     themeObserver.observe(document.documentElement, {
@@ -1053,7 +1072,7 @@ export function MapExplorerPage() {
             </span>
           </div>
 
-          <span className="osm-attrib">© OpenStreetMap contributors © CARTO</span>
+          <span className="osm-attrib">© Esri, OpenStreetMap contributors</span>
         </section>
       </main>
 
