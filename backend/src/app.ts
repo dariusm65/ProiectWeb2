@@ -47,6 +47,7 @@ export function createApp({ pool, config, staticDir }: AppDependencies): Express
 
   app.use(
     helmet({
+      referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
@@ -59,12 +60,14 @@ export function createApp({ pool, config, staticDir }: AppDependencies): Express
             'data:',
             'blob:',
             'https://*.tile.openstreetmap.org',
-            'https://tile.openstreetmap.org'
+            'https://tile.openstreetmap.org',
+            'https://*.basemaps.cartocdn.com'
           ],
           connectSrc: [
             "'self'",
             'https://*.tile.openstreetmap.org',
             'https://tile.openstreetmap.org',
+            'https://*.basemaps.cartocdn.com',
             'https://demotiles.maplibre.org'
           ],
           fontSrc: ["'self'"],

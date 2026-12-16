@@ -422,9 +422,7 @@ export async function ingestSeismicEvent(
   return result;
 }
 
-const INFP_ROLLING_WINDOW_DAYS = 30;
-
-export function buildInfpRequestUrl(feedUrl: string, now: Date = new Date()): string {
+export function buildInfpRequestUrl(feedUrl: string): string {
   let url: URL;
   try {
     url = new URL(feedUrl);
@@ -438,12 +436,6 @@ export function buildInfpRequestUrl(feedUrl: string, now: Date = new Date()): st
 
   if (!url.searchParams.get('orderby')?.trim()) {
     url.searchParams.set('orderby', 'time');
-  }
-  if (!url.searchParams.get('starttime')?.trim()) {
-    const windowStart = new Date(
-      now.getTime() - INFP_ROLLING_WINDOW_DAYS * 24 * 60 * 60 * 1000
-    );
-    url.searchParams.set('starttime', windowStart.toISOString().slice(0, 19));
   }
 
   return url.toString();

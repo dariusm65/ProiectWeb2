@@ -4,23 +4,21 @@ import { buildInfpRequestUrl, parseInfpFeed, pollInfpOnce } from '../src/ingest/
 import { makeTestConfig } from './helpers/db.js';
 
 describe('INFP FDSNWS request URL builder', () => {
-  it('appends orderby=time and a rolling 30-day starttime when omitted on FDSNWS URLs', () => {
-    const now = new Date('2026-12-16T12:00:00Z');
+  it('appends orderby=time without injecting starttime when omitted on FDSNWS URLs', () => {
     const rawUrl =
       'https://eida-sc3.infp.ro/fdsnws/event/1/query?format=text&minlat=43.5&maxlat=48.5&minlon=20.0&maxlon=30.0&limit=50';
 
-    const built = new URL(buildInfpRequestUrl(rawUrl, now));
+    const built = new URL(buildInfpRequestUrl(rawUrl));
     expect(built.searchParams.get('orderby')).toBe('time');
-    expect(built.searchParams.get('starttime')).toBe('2026-11-16T12:00:00');
+    expect(built.searchParams.has('starttime')).toBe(false);
     expect(built.searchParams.get('limit')).toBe('50');
   });
 
   it('preserves explicit orderby and starttime parameters if already set in INFP_FEED_URL', () => {
-    const now = new Date('2026-12-16T12:00:00Z');
     const customUrl =
       'https://eida-sc3.infp.ro/fdsnws/event/1/query?format=text&orderby=magnitude&starttime=2026-12-01T00:00:00&limit=20';
 
-    const built = new URL(buildInfpRequestUrl(customUrl, now));
+    const built = new URL(buildInfpRequestUrl(customUrl));
     expect(built.searchParams.get('orderby')).toBe('magnitude');
     expect(built.searchParams.get('starttime')).toBe('2026-12-01T00:00:00');
   });
@@ -30,7 +28,7 @@ describe('INFP FDSNWS request URL builder', () => {
     expect(buildInfpRequestUrl(jsonUrl)).toBe(jsonUrl);
   });
 
-  it('uses the enriched FDSNWS URL when polling INFP', async () => {
+  it('uses the enriched FDSNWS URL with orderby=time and no automatic starttime when polling INFP', async () => {
     const mockFetch = vi.fn(
       async (_input: RequestInfo | URL) => new Response('#EventID|Time\n', { status: 200 })
     );
@@ -48,7 +46,7 @@ describe('INFP FDSNWS request URL builder', () => {
     expect(mockFetch).toHaveBeenCalledTimes(1);
     const calledUrl = new URL(String(mockFetch.mock.calls[0]?.[0]));
     expect(calledUrl.searchParams.get('orderby')).toBe('time');
-    expect(calledUrl.searchParams.get('starttime')).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/);
+    expect(calledUrl.searchParams.has('starttime')).toBe(false);
   });
 
   it('parses timezone-less FDSNWS timestamps as UTC', () => {

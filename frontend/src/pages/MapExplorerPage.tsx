@@ -57,30 +57,45 @@ const BUCHAREST_CENTER: [number, number] = [26.1025, 44.4268];
 const BUCHAREST_DEFAULT_ZOOM = 12;
 const SELECTED_BUILDING_ZOOM = 16.5;
 const MAP_SOURCE_ID = 'buildings';
+const BASEMAP_SOURCE_ID = 'carto-basemap';
 const CLUSTER_LAYER_ID = 'clusters';
 const CLUSTER_COUNT_LAYER_ID = 'cluster-count';
 const UNCLUSTERED_LAYER_ID = 'unclustered-point';
 
-const OSM_RASTER_STYLE: maplibregl.StyleSpecification = {
-  version: 8,
-  glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
-  sources: {
-    osm: {
-      type: 'raster',
-      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
-      tileSize: 256,
-      maxzoom: 19,
-      attribution: '© OpenStreetMap contributors'
-    }
-  },
-  layers: [
-    {
-      id: 'osm-tiles',
-      type: 'raster',
-      source: 'osm'
-    }
-  ]
-};
+const CARTO_LIGHT_TILES = [
+  'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
+  'https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
+  'https://c.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png'
+];
+
+const CARTO_DARK_TILES = [
+  'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png',
+  'https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png',
+  'https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png'
+];
+
+function createBasemapStyle(isDark: boolean): maplibregl.StyleSpecification {
+  return {
+    version: 8,
+    glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
+    sources: {
+      [BASEMAP_SOURCE_ID]: {
+        type: 'raster',
+        tiles: isDark ? CARTO_DARK_TILES : CARTO_LIGHT_TILES,
+        tileSize: 256,
+        maxzoom: 19,
+        attribution: '© OpenStreetMap contributors © CARTO'
+      }
+    },
+    layers: [
+      {
+        id: 'carto-basemap-tiles',
+        type: 'raster',
+        source: BASEMAP_SOURCE_ID
+      }
+    ]
+  };
+}
 
 function getRiskLabel(risk: RiskCategory): string {
   switch (risk) {
@@ -219,6 +234,7 @@ export function MapExplorerPage() {
   const lastFlyToKeyRef = useRef<string | null>(null);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const [detailData, setDetailData] = useState<BuildingDetailResponse | null>(null);
+  const [detailError, setDetailError] = useState<boolean>(false);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoCaption, setPhotoCaption] = useState<string>('');
   const [photoUploading, setPhotoUploading] = useState<boolean>(false);
@@ -310,14 +326,22 @@ export function MapExplorerPage() {
     if (viewParam !== 'detail' || !selectedId) {
       return;
     }
+    setDetailError(false);
     const controller = new AbortController();
     void fetchBuildingDetail(selectedId, controller.signal)
       .then((res) => {
-        if (!controller.signal.aborted && res) {
+        if (controller.signal.aborted) return;
+        if (res) {
           setDetailData(res);
+        } else {
+          setDetailError(true);
         }
       })
-      .catch(() => undefined);
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        setDetailError(true);
+      });
     return () => {
       controller.abort();
     };
@@ -330,11 +354,32 @@ export function MapExplorerPage() {
     if (detailData && detailData.building.id === selectedId) {
       return detailData.building;
     }
-    return (
+    const listMatch =
       buildings.find((b) => b.id === selectedId) ??
-      OFFLINE_BUILDINGS.find((b) => b.id === selectedId)
-    );
-  }, [buildings, detailData, selectedId]);
+      OFFLINE_BUILDINGS.find((b) => b.id === selectedId);
+    if (listMatch) {
+      return listMatch;
+    }
+    const markerMatch = mapMarkers.find((m) => m.id === selectedId);
+    if (!markerMatch) {
+      return undefined;
+    }
+    return {
+      ...markerMatch,
+      rawAddress: markerMatch.normalizedAddress,
+      streetAddress: markerMatch.normalizedAddress,
+      sectorNumber: Number(markerMatch.sector.replace(/\D+/g, '')) || 1,
+      buildYear: null,
+      heightRegime: null,
+      apartmentCount: null,
+      assessmentYear: null,
+      technicalExpert: null,
+      seismicRiskClass: markerMatch.riskCategory.startsWith('Rs') ? markerMatch.riskCategory : null,
+      consolidationStatus: markerMatch.riskCategory === 'consolidated' ? 'consolidated' : 'not_consolidated',
+      previousClassifications: null,
+      notes: null
+    };
+  }, [buildings, detailData, mapMarkers, selectedId]);
 
   const selectedMapMarker = useMemo<MapMarkerItem | undefined>(() => {
     if (!selectedId) {
@@ -410,14 +455,28 @@ export function MapExplorerPage() {
     const container = mapContainerRef.current;
     if (!container) return;
 
+    const isDark = document.documentElement.dataset.theme === 'dark';
     const map = new maplibregl.Map({
       container,
-      style: OSM_RASTER_STYLE,
+      style: createBasemapStyle(isDark),
       center: BUCHAREST_CENTER,
       zoom: BUCHAREST_DEFAULT_ZOOM,
       attributionControl: false
     });
     mapRef.current = map;
+
+    const themeObserver = new MutationObserver(() => {
+      if (!mapLoadedRef.current) return;
+      const source = map.getSource(BASEMAP_SOURCE_ID) as maplibregl.RasterTileSource | undefined;
+      if (source) {
+        const darkNow = document.documentElement.dataset.theme === 'dark';
+        source.setTiles(darkNow ? CARTO_DARK_TILES : CARTO_LIGHT_TILES);
+      }
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme']
+    });
 
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left');
 
@@ -540,6 +599,7 @@ export function MapExplorerPage() {
 
     return () => {
       window.cancelAnimationFrame(rafId);
+      themeObserver.disconnect();
       resizeObserver.disconnect();
       selectedMarkerRef.current?.remove();
       selectedMarkerRef.current = null;
@@ -825,7 +885,11 @@ export function MapExplorerPage() {
                 <span aria-hidden="true">←</span>
                 <span>Înapoi la listă</span>
               </button>
-              <div className="state-box">Se încarcă detaliile clădirii...</div>
+              <div className={detailError ? 'state-box error' : 'state-box'}>
+                {detailError
+                  ? 'Nu am putut încărca detaliile clădirii. Încearcă din nou.'
+                  : 'Se încarcă detaliile clădirii...'}
+              </div>
             </div>
           )}
                       </figure>
@@ -926,7 +990,11 @@ export function MapExplorerPage() {
                 <span aria-hidden="true">←</span>
                 <span>Înapoi la listă</span>
               </button>
-              <div className="state-box">Se încarcă detaliile clădirii...</div>
+              <div className={detailError ? 'state-box error' : 'state-box'}>
+                {detailError
+                  ? 'Nu am putut încărca detaliile clădirii. Încearcă din nou.'
+                  : 'Se încarcă detaliile clădirii...'}
+              </div>
             </div>
           )}
         </aside>
@@ -985,7 +1053,7 @@ export function MapExplorerPage() {
             </span>
           </div>
 
-          <span className="osm-attrib">© Contribuitorii OpenStreetMap</span>
+          <span className="osm-attrib">© OpenStreetMap contributors © CARTO</span>
         </section>
       </main>
 

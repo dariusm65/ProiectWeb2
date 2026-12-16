@@ -92,7 +92,7 @@ Raw sector strings contain casing, trailing whitespace/tabs, missing spaces (`se
 - **Feed endpoint (`INFP_FEED_URL` in `backend/src/config.ts`):**
   `https://eida-sc3.infp.ro/fdsnws/event/1/query?format=text&minlat=43.5&maxlat=48.5&minlon=20.0&maxlon=30.0&orderby=time&limit=50`
 - **Automatic FDSNWS query parameters (`buildInfpRequestUrl` in `backend/src/ingest/infp.ts`):**
-  Every FDSNWS `/fdsnws/event` request automatically appends `orderby=time` (newest events first) and a rolling 30-day `starttime` (`YYYY-MM-DDTHH:mm:ss` UTC) when those parameters are not explicitly overridden in `INFP_FEED_URL`.
+  Every FDSNWS `/fdsnws/event` request automatically appends `orderby=time` (newest events first) when omitted from `INFP_FEED_URL`, without injecting a `starttime` derived from `Date.now()` (avoiding `204 No Content` if the host clock is ahead of the live catalog).
 - **Polling interval (`INFP_POLL_INTERVAL_MS`):** `60000` ms (`60` seconds) via `backend/src/workers/infpPoller.ts`, keyed idempotently by `event_id` (`seismic_events.event_id`).
 - **Live feed capture (`2026-12-16`):** Observed FDSNWS Event Text (`|`-delimited, 14 columns):
 
