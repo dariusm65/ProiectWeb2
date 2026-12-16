@@ -244,6 +244,14 @@ export function StatsSafetyPage() {
                 );
               })}
             </div>
+            <p className="card-meta" style={{ marginTop: 'var(--space-3)' }}>
+              <strong>Clasele RsI–RsIV</strong> indică vulnerabilitatea seismică conform normativului
+              actual (RsI = risc maxim de prăbușire la cutremur major).{' '}
+              <strong>Categoriile U1–U3</strong> provin din normativul vechi P100-92 (anterior
+              claselor RsI–RsIV): <strong>U1</strong> = urgență maximă (intervenție recomandată în
+              max. 2 ani), <strong>U2</strong> = urgență medie (max. 5 ani),{' '}
+              <strong>U3</strong> = urgență redusă (max. 10 ani).
+            </p>
           </div>
         </section>
       </main>

@@ -34,23 +34,142 @@ import { Header } from '../components/Header';
 import { useAuth } from '../context/AuthContext';
 
 type RiskFilter = 'all' | RiskCategory;
+type CanonicalRiskKey =
+  | 'RsI'
+  | 'RsII'
+  | 'RsIII'
+  | 'RsIV'
+  | 'urgency'
+  | 'consolidated'
+  | 'uncategorized';
+
+interface RiskCategoryConfig {
+  key: CanonicalRiskKey;
+  label: string;
+  badgeLabel: string;
+  color: string;
+  badgeTextColor: string;
+}
+
+const RISK_CATEGORY_CONFIG: Record<CanonicalRiskKey, RiskCategoryConfig> = {
+  RsI: {
+    key: 'RsI',
+    label: 'RsI',
+    badgeLabel: 'RsI',
+    color: '#dc2626',
+    badgeTextColor: '#ffffff'
+  },
+  RsII: {
+    key: 'RsII',
+    label: 'RsII',
+    badgeLabel: 'RsII',
+    color: '#f97316',
+    badgeTextColor: '#ffffff'
+  },
+  RsIII: {
+    key: 'RsIII',
+    label: 'RsIII',
+    badgeLabel: 'RsIII',
+    color: '#eab308',
+    badgeTextColor: '#18181b'
+  },
+  RsIV: {
+    key: 'RsIV',
+    label: 'RsIV',
+    badgeLabel: 'RsIV',
+    color: '#84cc16',
+    badgeTextColor: '#18181b'
+  },
+  urgency: {
+    key: 'urgency',
+    label: 'U1–U3',
+    badgeLabel: 'U1–U3',
+    color: '#a855f7',
+    badgeTextColor: '#ffffff'
+  },
+  consolidated: {
+    key: 'consolidated',
+    label: 'Consolidate',
+    badgeLabel: 'Consolidată',
+    color: '#10b981',
+    badgeTextColor: '#ffffff'
+  },
+  uncategorized: {
+    key: 'uncategorized',
+    label: 'Neîncadrate',
+    badgeLabel: 'Neîncadrată',
+    color: '#9ca3af',
+    badgeTextColor: '#18181b'
+  }
+};
+
+const LEGEND_CATEGORY_KEYS: CanonicalRiskKey[] = [
+  'RsI',
+  'RsII',
+  'RsIII',
+  'RsIV',
+  'urgency',
+  'consolidated',
+  'uncategorized'
+];
+
+const UNCLUSTERED_COLOR_EXPRESSION: maplibregl.ExpressionSpecification = [
+  'match',
+  ['get', 'riskCategory'],
+  'RsI',
+  RISK_CATEGORY_CONFIG.RsI.color,
+  'RsII',
+  RISK_CATEGORY_CONFIG.RsII.color,
+  'RsIII',
+  RISK_CATEGORY_CONFIG.RsIII.color,
+  'RsIV',
+  RISK_CATEGORY_CONFIG.RsIV.color,
+  'urgency',
+  RISK_CATEGORY_CONFIG.urgency.color,
+  'consolidated',
+  RISK_CATEGORY_CONFIG.consolidated.color,
+  'uncategorized',
+  RISK_CATEGORY_CONFIG.uncategorized.color,
+  RISK_CATEGORY_CONFIG.uncategorized.color
+];
+
+function normalizeRiskCategory(raw: string | null | undefined): CanonicalRiskKey {
+  switch (raw) {
+    case 'RsI':
+    case 'RsII':
+    case 'RsIII':
+    case 'RsIV':
+      return raw;
+    case 'urgency':
+    case 'U1':
+    case 'U2':
+    case 'U3':
+      return 'urgency';
+    case 'consolidated':
+    case 'Consolidate':
+    case 'Consolidat':
+      return 'consolidated';
+    case 'uncategorized':
+    case 'Neîncadrate':
+    case 'Neîncadrat':
+    default:
+      return 'uncategorized';
+  }
+}
 
 interface FilterChipConfig {
   id: RiskFilter;
   label: string;
   dotColor?: string;
-  isUrgency?: boolean;
 }
 
 const FILTER_CHIPS: FilterChipConfig[] = [
   { id: 'all', label: 'Toate' },
-  { id: 'RsI', label: 'RsI', dotColor: 'var(--rs1)' },
-  { id: 'RsII', label: 'RsII', dotColor: 'var(--rs2)' },
-  { id: 'RsIII', label: 'RsIII', dotColor: 'var(--rs3)' },
-  { id: 'RsIV', label: 'RsIV', dotColor: 'var(--rs4)' },
-  { id: 'urgency', label: 'U1–U3', isUrgency: true },
-  { id: 'consolidated', label: 'Consolidate', dotColor: 'var(--color-risk-consolidated)' },
-  { id: 'uncategorized', label: 'Neîncadrate', dotColor: 'var(--color-risk-unclassified)' }
+  ...LEGEND_CATEGORY_KEYS.map((key) => ({
+    id: key,
+    label: RISK_CATEGORY_CONFIG[key].label,
+    dotColor: RISK_CATEGORY_CONFIG[key].color
+  }))
 ];
 
 const BUCHAREST_CENTER: [number, number] = [26.1025, 44.4268];
@@ -113,43 +232,34 @@ function createBasemapStyle(isDark: boolean): maplibregl.StyleSpecification {
   };
 }
 
-function getRiskLabel(risk: RiskCategory): string {
-  switch (risk) {
-    case 'RsI':
-    case 'RsII':
-    case 'RsIII':
-    case 'RsIV':
-      return risk;
-    case 'urgency':
-      return 'U1–U3';
-    case 'consolidated':
-      return 'Consolidată';
-    case 'uncategorized':
-      return 'Neîncadrată';
-  }
+function getRiskLabel(risk: RiskCategory | string): string {
+  return RISK_CATEGORY_CONFIG[normalizeRiskCategory(risk)].badgeLabel;
 }
 
-function getRiskBadgeStyle(risk: RiskCategory): CSSProperties {
-  switch (risk) {
-    case 'RsI':
-      return { background: 'var(--rs1)', color: '#ffffff' };
-    case 'RsII':
-      return { background: 'var(--rs2)', color: '#ffffff' };
-    case 'RsIII':
-      return { background: 'var(--rs3)', color: '#ffffff' };
-    case 'RsIV':
-      return { background: 'var(--rs4)', color: 'var(--rs4-fg)' };
-    case 'urgency':
-      return {
-        background: 'transparent',
-        color: 'var(--color-text-primary)',
-        border: '1.5px solid var(--color-urgency-border)'
-      };
-    case 'consolidated':
-      return { background: 'var(--color-risk-consolidated)', color: '#ffffff' };
-    case 'uncategorized':
-      return { background: 'var(--color-risk-unclassified)', color: '#ffffff' };
+function getRiskBadgeStyle(risk: RiskCategory | string): CSSProperties {
+  const cfg = RISK_CATEGORY_CONFIG[normalizeRiskCategory(risk)];
+  return { background: cfg.color, color: cfg.badgeTextColor };
+}
+
+function getUrgencyCalloutText(building: BuildingItem): string | null {
+  if (normalizeRiskCategory(building.riskCategory) !== 'urgency') {
+    return null;
   }
+  const sourceText = [building.riskCategory, building.previousClassifications, building.notes]
+    .filter(Boolean)
+    .join(' ');
+  const tierMatch = /\b(U[1-3])\b/i.exec(sourceText);
+  const tier = tierMatch?.[1]?.toUpperCase();
+  if (tier === 'U1') {
+    return 'Categoria U1 (normativul vechi P100-92, înainte de RsI–RsIV): urgență maximă — intervenție recomandată în max. 2 ani. Aceasta NU este o clădire sigură sau neexpertizată.';
+  }
+  if (tier === 'U2') {
+    return 'Categoria U2 (normativul vechi P100-92, înainte de RsI–RsIV): urgență medie — intervenție recomandată în max. 5 ani. Aceasta NU este o clădire sigură sau neexpertizată.';
+  }
+  if (tier === 'U3') {
+    return 'Categoria U3 (normativul vechi P100-92, înainte de RsI–RsIV): urgență redusă — intervenție recomandată în max. 10 ani. Aceasta NU este o clădire sigură sau neexpertizată.';
+  }
+  return 'Categorie de urgență U1–U3 (normativul vechi P100-92, înainte de introducerea claselor RsI–RsIV): U1 = max. 2 ani, U2 = max. 5 ani, U3 = max. 10 ani. Aceasta NU este o clădire sigură sau neexpertizată.';
 }
 
 function formatBuildingMeta(building: BuildingItem): string {
@@ -251,6 +361,7 @@ export function MapExplorerPage() {
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const [detailData, setDetailData] = useState<BuildingDetailResponse | null>(null);
   const [detailError, setDetailError] = useState<boolean>(false);
+  const [urgencyPopoverOpen, setUrgencyPopoverOpen] = useState<boolean>(false);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoCaption, setPhotoCaption] = useState<string>('');
   const [photoUploading, setPhotoUploading] = useState<boolean>(false);
@@ -455,7 +566,7 @@ export function MapExplorerPage() {
           },
           properties: {
             id: m.id,
-            riskCategory: m.riskCategory,
+            riskCategory: normalizeRiskCategory(m.riskCategory),
             normalizedAddress: m.normalizedAddress,
             sector: m.sector
           }
@@ -524,10 +635,10 @@ export function MapExplorerPage() {
         source: MAP_SOURCE_ID,
         filter: ['has', 'point_count'],
         paint: {
-          'circle-color': ['step', ['get', 'point_count'], '#1e293b', 25, '#334155', 100, '#be123c'],
+          'circle-color': ['step', ['get', 'point_count'], '#475569', 25, '#334155', 100, '#1e293b'],
           'circle-radius': ['step', ['get', 'point_count'], 16, 25, 20, 100, 24],
           'circle-stroke-width': 2,
-          'circle-stroke-color': '#ffffff'
+          'circle-stroke-color': '#cbd5e1'
         }
       });
 
@@ -542,7 +653,7 @@ export function MapExplorerPage() {
           'text-size': 12
         },
         paint: {
-          'text-color': '#ffffff'
+          'text-color': '#f8fafc'
         }
       });
 
@@ -552,25 +663,7 @@ export function MapExplorerPage() {
         source: MAP_SOURCE_ID,
         filter: ['!', ['has', 'point_count']],
         paint: {
-          'circle-color': [
-            'match',
-            ['get', 'riskCategory'],
-            'RsI',
-            '#be123c',
-            'RsII',
-            '#e11d48',
-            'RsIII',
-            '#f59e0b',
-            'RsIV',
-            '#fb7185',
-            'urgency',
-            '#60a5fa',
-            'consolidated',
-            '#10b981',
-            'uncategorized',
-            '#94a3b8',
-            '#94a3b8'
-          ],
+          'circle-color': UNCLUSTERED_COLOR_EXPRESSION,
           'circle-radius': 6.5,
           'circle-stroke-width': 1.5,
           'circle-stroke-color': '#0f172a'
@@ -768,9 +861,6 @@ export function MapExplorerPage() {
                         aria-hidden="true"
                       />
                     )}
-                    {chip.isUrgency && (
-                      <span className="urgency-square" aria-hidden="true" />
-                    )}
                     <span>{chip.label}</span>
                   </button>
                 ))}
@@ -881,6 +971,13 @@ export function MapExplorerPage() {
                   {formatHistoryText(activeBuilding)}
                 </p>
               </div>
+
+              {getUrgencyCalloutText(activeBuilding) && (
+                <div className="urgency-callout" role="note">
+                  <strong>Ce înseamnă categoria de urgență</strong>
+                  <p style={{ margin: 0 }}>{getUrgencyCalloutText(activeBuilding)}</p>
+                </div>
+              )}
 
               <div className="history-block">
                 <strong style={{ fontSize: 'var(--text-sm)', fontWeight: 600 }}>
@@ -1036,39 +1133,62 @@ export function MapExplorerPage() {
           )}
 
           <div className="map-legend" aria-label="Legendă culori">
+            {LEGEND_CATEGORY_KEYS.map((key) => {
+              const cfg = RISK_CATEGORY_CONFIG[key];
+              if (key === 'urgency') {
+                return (
+                  <div
+                    key={key}
+                    className="legend-info-wrap"
+                    onMouseEnter={() => setUrgencyPopoverOpen(true)}
+                    onMouseLeave={() => setUrgencyPopoverOpen(false)}
+                  >
+                    <button
+                      type="button"
+                      className="legend-item legend-info-btn"
+                      aria-expanded={urgencyPopoverOpen}
+                      aria-controls="u1-u3-legend-popover"
+                      onClick={() => setUrgencyPopoverOpen((prev) => !prev)}
+                      onFocus={() => setUrgencyPopoverOpen(true)}
+                      onBlur={() => setUrgencyPopoverOpen(false)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape') {
+                          setUrgencyPopoverOpen(false);
+                        }
+                      }}
+                    >
+                      <span className="dot" style={{ background: cfg.color }} aria-hidden="true" />
+                      <span>{cfg.label}</span>
+                      <span className="legend-info-badge" aria-hidden="true">
+                        ?
+                      </span>
+                    </button>
+                    {urgencyPopoverOpen && (
+                      <div
+                        id="u1-u3-legend-popover"
+                        role="tooltip"
+                        className="legend-popover"
+                      >
+                        Categorii de urgență (normativul vechi P100-92, înainte de introducerea
+                        claselor RsI–RsIV): U1 = urgență maximă (intervenție recomandată în max. 2
+                        ani), U2 = urgență medie (max. 5 ani), U3 = urgență redusă (max. 10 ani).
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+              return (
+                <span key={key} className="legend-item">
+                  <span className="dot" style={{ background: cfg.color }} aria-hidden="true" />
+                  <span>{cfg.label}</span>
+                </span>
+              );
+            })}
             <span className="legend-item">
-              <span className="dot" style={{ background: 'var(--rs1)' }} />
-              RsI
-            </span>
-            <span className="legend-item">
-              <span className="dot" style={{ background: 'var(--rs2)' }} />
-              RsII
-            </span>
-            <span className="legend-item">
-              <span className="dot" style={{ background: 'var(--rs3)' }} />
-              RsIII
-            </span>
-            <span className="legend-item">
-              <span className="dot" style={{ background: 'var(--rs4)' }} />
-              RsIV
-            </span>
-            <span className="legend-item">
-              <span className="urgency-square" aria-hidden="true" />
-              U1–U3
-            </span>
-            <span className="legend-item">
-              <span
-                className="dot"
-                style={{ background: 'var(--color-risk-consolidated)' }}
-              />
-              Consolidate
-            </span>
-            <span className="legend-item">
-              <span
-                className="dot"
-                style={{ background: 'var(--color-risk-unclassified)' }}
-              />
-              Neîncadrate
+              <span className="legend-cluster-dot" aria-hidden="true">
+                12
+              </span>
+              <span>Grup clădiri (click pt. zoom)</span>
             </span>
           </div>
 
