@@ -91,7 +91,7 @@ const RISK_CATEGORY_CONFIG: Record<CanonicalRiskKey, RiskCategoryConfig> = {
     key: 'consolidated',
     label: 'Consolidate',
     badgeLabel: 'Consolidată',
-    color: '#10b981',
+    color: '#3b82f6',
     badgeTextColor: '#ffffff'
   },
   uncategorized: {
@@ -232,8 +232,33 @@ function createBasemapStyle(isDark: boolean): maplibregl.StyleSpecification {
   };
 }
 
-function getRiskLabel(risk: RiskCategory | string): string {
-  return RISK_CATEGORY_CONFIG[normalizeRiskCategory(risk)].badgeLabel;
+function extractExactUrgencyTier(
+  building: Partial<
+    Pick<BuildingItem, 'riskCategory' | 'seismicRiskClass' | 'previousClassifications' | 'notes'>
+  >
+): 'U1' | 'U2' | 'U3' | null {
+  const sourceText = [
+    building.riskCategory,
+    building.seismicRiskClass,
+    building.previousClassifications,
+    building.notes
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const tierMatch = /\b(U[1-3])\b/i.exec(sourceText);
+  return tierMatch?.[1] ? (tierMatch[1].toUpperCase() as 'U1' | 'U2' | 'U3') : null;
+}
+
+function getBuildingRiskBadgeLabel(
+  building: Partial<
+    Pick<BuildingItem, 'riskCategory' | 'seismicRiskClass' | 'previousClassifications' | 'notes'>
+  >
+): string {
+  const canonical = normalizeRiskCategory(building.riskCategory);
+  if (canonical === 'urgency') {
+    return extractExactUrgencyTier(building) ?? RISK_CATEGORY_CONFIG.urgency.badgeLabel;
+  }
+  return RISK_CATEGORY_CONFIG[canonical].badgeLabel;
 }
 
 function getRiskBadgeStyle(risk: RiskCategory | string): CSSProperties {
@@ -245,11 +270,7 @@ function getUrgencyCalloutText(building: BuildingItem): string | null {
   if (normalizeRiskCategory(building.riskCategory) !== 'urgency') {
     return null;
   }
-  const sourceText = [building.riskCategory, building.previousClassifications, building.notes]
-    .filter(Boolean)
-    .join(' ');
-  const tierMatch = /\b(U[1-3])\b/i.exec(sourceText);
-  const tier = tierMatch?.[1]?.toUpperCase();
+  const tier = extractExactUrgencyTier(building);
   if (tier === 'U1') {
     return 'Categoria U1 (normativul vechi P100-92, înainte de RsI–RsIV): urgență maximă — intervenție recomandată în max. 2 ani. Aceasta NU este o clădire sigură sau neexpertizată.';
   }
@@ -905,7 +926,7 @@ export function MapExplorerPage() {
                         className="risk-pill"
                         style={getRiskBadgeStyle(building.riskCategory)}
                       >
-                        {getRiskLabel(building.riskCategory)}
+                        {getBuildingRiskBadgeLabel(building)}
                       </span>
                     </div>
                     <span className="card-meta">{formatBuildingMeta(building)}</span>
@@ -932,7 +953,7 @@ export function MapExplorerPage() {
                   className="risk-pill"
                   style={getRiskBadgeStyle(activeBuilding.riskCategory)}
                 >
-                  {getRiskLabel(activeBuilding.riskCategory)}
+                  {getBuildingRiskBadgeLabel(activeBuilding)}
                 </span>
               </div>
 
@@ -1184,12 +1205,6 @@ export function MapExplorerPage() {
                 </span>
               );
             })}
-            <span className="legend-item">
-              <span className="legend-cluster-dot" aria-hidden="true">
-                12
-              </span>
-              <span>Grup clădiri (click pt. zoom)</span>
-            </span>
           </div>
 
           <span className="osm-attrib">© Esri, OpenStreetMap contributors</span>
