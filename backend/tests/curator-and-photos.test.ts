@@ -311,4 +311,55 @@ describe('Curator review queue, geocode confirmation, and building photo uploads
     expect(afterMap.body.items).toHaveLength(1);
     expect(afterMap.body.items[0].id).toBe(buildingId);
   });
+
+  it('allows curator to delete a building photo from DB and disk while rejecting visitor/subscriber with 403', async () => {
+    const buildingId = await insertSampleBuilding(pool);
+    const curator = await loginAs(
+      app,
+      SEED_ENV.SEED_CURATOR_EMAIL!,
+      SEED_ENV.SEED_CURATOR_PASSWORD!
+    );
+
+    const uploadRes = await curator.agent
+      .post(`/api/buildings/${buildingId}/photos`)
+      .set('X-CSRF-Token', curator.csrf)
+      .attach('photo', VALID_PNG_BYTES, 'facade.png')
+      .field('caption', 'Fațadă test');
+    expect(uploadRes.status).toBe(201);
+    const photoId = uploadRes.body.photo.id as string;
+    const savedFilename = path.basename(uploadRes.body.photo.filePath as string);
+    const savedPath = path.join(uploadsDir, savedFilename);
+    expect(fs.existsSync(savedPath)).toBe(true);
+
+    // Visitor and subscriber are rejected with 403
+    const deniedActors: Array<[string, string]> = [
+      [SEED_ENV.SEED_VISITOR_EMAIL!, SEED_ENV.SEED_VISITOR_PASSWORD!],
+      [SEED_ENV.SEED_SUBSCRIBER_EMAIL!, SEED_ENV.SEED_SUBSCRIBER_PASSWORD!]
+    ];
+    for (const [email, password] of deniedActors) {
+      const actor = await loginAs(app, email, password);
+      const denied = await actor.agent
+        .delete(`/api/buildings/${buildingId}/photos/${photoId}`)
+        .set('X-CSRF-Token', actor.csrf);
+      expect(denied.status).toBe(403);
+    }
+
+    // Curator deletes photo from DB and disk
+    const delRes = await curator.agent
+      .delete(`/api/buildings/${buildingId}/photos/${photoId}`)
+      .set('X-CSRF-Token', curator.csrf);
+    expect(delRes.status).toBe(200);
+    expect(delRes.body).toEqual({ deleted: true, id: photoId });
+    expect(fs.existsSync(savedPath)).toBe(false);
+
+    // Building detail now has 0 photos and repeat delete returns 404
+    const detailRes = await request(app).get(`/api/buildings/${buildingId}`);
+    expect(detailRes.status).toBe(200);
+    expect(detailRes.body.photos).toHaveLength(0);
+
+    const repeatDel = await curator.agent
+      .delete(`/api/buildings/${buildingId}/photos/${photoId}`)
+      .set('X-CSRF-Token', curator.csrf);
+    expect(repeatDel.status).toBe(404);
+  });
 });

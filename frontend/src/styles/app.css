@@ -538,6 +538,24 @@ select:focus-visible {
     0 4px 12px rgba(0, 0, 0, 0.65);
 }
 
+[data-theme='dark'] .maplibregl-ctrl-group {
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-subtle);
+  box-shadow: var(--shadow-overlay);
+}
+
+[data-theme='dark'] .maplibregl-ctrl-group button + button {
+  border-top-color: var(--color-border-subtle);
+}
+
+[data-theme='dark'] .maplibregl-ctrl-group button:hover {
+  background-color: var(--color-bg-elevated);
+}
+
+[data-theme='dark'] .maplibregl-ctrl-group .maplibregl-ctrl-icon {
+  filter: invert(92%) brightness(95%);
+}
+
 .map-label {
   font-family: var(--font-sans);
   font-size: 11.5px;
@@ -2250,6 +2268,31 @@ select:focus-visible {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  max-height: calc(100vh - 240px);
+  min-height: 520px;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-default) transparent;
+}
+
+.curator-queue-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.curator-queue-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.curator-queue-list::-webkit-scrollbar-thumb {
+  background: var(--color-border-default);
+  border-radius: var(--radius-pill);
+}
+
+.curator-detail-panel {
+  position: sticky;
+  top: var(--space-4);
+  align-self: start;
 }
 
 .curator-queue-item {
@@ -2371,6 +2414,78 @@ select:focus-visible {
   gap: var(--space-1);
 }
 
+.curator-field .input,
+.curator-field .select,
+.curator-field .textarea {
+  width: 100%;
+  min-height: var(--control-min-height);
+  padding: 0.5rem var(--space-3);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--color-border-default);
+  background: var(--color-bg-canvas);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+}
+
+.curator-field .textarea {
+  min-height: 5rem;
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.curator-field .input::placeholder,
+.curator-field .textarea::placeholder {
+  color: var(--color-text-secondary);
+}
+
+.curator-field .input:focus-visible,
+.curator-field .select:focus-visible,
+.curator-field .textarea:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.curator-map-wrap {
+  position: relative;
+  width: 100%;
+  height: 220px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--color-border-subtle);
+  overflow: hidden;
+  background: var(--color-map-land);
+}
+
+.curator-map-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.curator-map-hint {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  z-index: 2;
+  padding: 0.25rem 0.55rem;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-surface);
+  color: var(--color-text-secondary);
+  font-size: 0.72rem;
+  box-shadow: var(--shadow-overlay);
+}
+
+.curator-map-fallback {
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-canvas);
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+}
+
 .curator-field.full {
   grid-column: 1 / -1;
 }
@@ -2397,6 +2512,44 @@ select:focus-visible {
   gap: var(--space-1);
 }
 
+.photo-delete-btn {
+  align-self: flex-start;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--color-border-subtle);
+  background: transparent;
+  color: var(--color-status-danger-fg);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.photo-delete-btn:hover {
+  background: var(--color-status-danger-bg);
+  border-color: transparent;
+}
+
+.file-picker-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.file-picker-btn {
+  flex-shrink: 0;
+}
+
+.file-picker-name {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
 .photo-thumb {
   width: 100%;
   height: 112px;
@@ -2421,5 +2574,14 @@ select:focus-visible {
   .curator-compare-grid,
   .curator-form-grid {
     grid-template-columns: 1fr;
+  }
+  .curator-queue-list {
+    max-height: none;
+    min-height: 0;
+    overflow-y: visible;
+    padding-right: 0;
+  }
+  .curator-detail-panel {
+    position: static;
   }
 }

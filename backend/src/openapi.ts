@@ -308,6 +308,23 @@ export const openApiSpec = {
         }
       }
     },
+    '/api/buildings/{id}/photos/{photoId}': {
+      delete: {
+        summary: 'Delete an uploaded building photo from PostgreSQL and disk (C-010)',
+        security: [{ cookieAuth: [], csrfHeader: [] }],
+        parameters: [
+          { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+          { name: 'photoId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }
+        ],
+        responses: {
+          '200': { description: 'Photo deleted' },
+          '400': { description: 'Invalid UUID' },
+          '401': { description: 'Unauthenticated' },
+          '403': { description: 'Missing CSRF token or insufficient role' },
+          '404': { description: 'Building photo not found' }
+        }
+      }
+    },
     '/api/stats/summary': {
       get: {
         summary:

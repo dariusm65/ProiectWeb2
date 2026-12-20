@@ -37,7 +37,7 @@ function computeRingOffsets(count: number): Array<[number, number]> {
   }
 
   if (count <= INNER_RING_CAPACITY) {
-    const radius = Math.max(7, (count * RING_STEP_METERS) / (2 * Math.PI));
+    const radius = Math.max(9, (count * RING_STEP_METERS) / (2 * Math.PI));
     const offsets: Array<[number, number]> = [];
     for (let i = 0; i < count; i += 1) {
       const angle = (2 * Math.PI * i) / count;

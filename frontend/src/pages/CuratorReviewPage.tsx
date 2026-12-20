@@ -7,10 +7,29 @@ import {
   type ReviewQueueItem,
   type ReviewQueueResponse
 } from '../api/client';
+import { CuratorLocationMap } from '../components/CuratorLocationMap';
 import { Header } from '../components/Header';
+import { RISK_CATEGORY_CONFIG, type CanonicalRiskKey } from '../constants/riskCategories';
 import { useAuth } from '../context/AuthContext';
 
 type QueueFilter = 'all' | 'geocode' | 'duplicate';
+
+function getCuratorRiskBadge(raw: string): { label: string; color: string; textColor: string } {
+  if (raw === 'urgency') {
+    return {
+      label: 'Urgență',
+      color: RISK_CATEGORY_CONFIG.urgency.color,
+      textColor: RISK_CATEGORY_CONFIG.urgency.badgeTextColor
+    };
+  }
+  const key = (raw in RISK_CATEGORY_CONFIG ? raw : 'uncategorized') as CanonicalRiskKey;
+  const cfg = RISK_CATEGORY_CONFIG[key];
+  return {
+    label: cfg.badgeLabel,
+    color: cfg.color,
+    textColor: cfg.badgeTextColor
+  };
+}
 
 export function CuratorReviewPage() {
   const { user, loading: authLoading } = useAuth();
@@ -241,7 +260,17 @@ export function CuratorReviewPage() {
                       >
                         <div className="curator-queue-top">
                           <span className="curator-queue-addr">{item.normalizedAddress}</span>
-                          <span className="curator-pill">{item.riskCategory}</span>
+                          {(() => {
+                            const badge = getCuratorRiskBadge(item.riskCategory);
+                            return (
+                              <span
+                                className="curator-pill"
+                                style={{ backgroundColor: badge.color, color: badge.textColor }}
+                              >
+                                {badge.label}
+                              </span>
+                            );
+                          })()}
                         </div>
                         <div className="curator-queue-meta">
                           <span>{item.sector}</span>
@@ -261,7 +290,7 @@ export function CuratorReviewPage() {
                   </div>
                 </section>
 
-                <section className="curator-panel" aria-label="Detaliu verificare clădire">
+                <section className="curator-panel curator-detail-panel" aria-label="Detaliu verificare clădire">
                   <div className="curator-detail-header">
                     <div>
                       <h2 className="curator-detail-title">{activeItem.normalizedAddress}</h2>
@@ -314,6 +343,26 @@ export function CuratorReviewPage() {
                   ) : null}
 
                   <form className="curator-form-grid" onSubmit={(e) => void handleSubmit(e)}>
+                    <div className="curator-field full">
+                      <CuratorLocationMap
+                        lat={
+                          latInput.trim().length > 0 && Number.isFinite(Number(latInput.trim()))
+                            ? Number(latInput.trim())
+                            : null
+                        }
+                        lng={
+                          lngInput.trim().length > 0 && Number.isFinite(Number(lngInput.trim()))
+                            ? Number(lngInput.trim())
+                            : null
+                        }
+                        addressLabel={activeItem.normalizedAddress}
+                        onChangeCoords={(nextLat, nextLng) => {
+                          setLatInput(String(nextLat));
+                          setLngInput(String(nextLng));
+                          setSaveError(null);
+                        }}
+                      />
+                    </div>
                     <div className="curator-field">
                       <label className="detail-label" htmlFor="curator-lat">
                         Latitudine (București)

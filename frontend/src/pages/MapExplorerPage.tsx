@@ -15,6 +15,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 maplibregl.setWorkerUrl(maplibreWorkerUrl);
 import {
   ApiError,
+  deleteBuildingPhoto,
   fetchBuildingDetail,
   fetchBuildings,
   fetchLatestEarthquakes,
@@ -290,9 +291,8 @@ function formatHistoryText(building: BuildingItem): string {
 
 function formatLatestQuake(quake: EarthquakeItem): string {
   const mag = quake.magnitude.toFixed(1).replace('.', ',');
-  const region = quake.region ?? 'Vrancea';
   const elapsed = formatRelativeTimeRo(quake.occurredAt);
-  return `Ultimul cutremur ${region}: ${mag} ${quake.magnitudeType} · ${Math.round(quake.distanceToBucharestKm)} km · ${elapsed}`;
+  return `Ultimul cutremur (INFP): ${mag} ${quake.magnitudeType} · ${Math.round(quake.distanceToBucharestKm)} km · ${elapsed}`;
 }
 
 export function MapExplorerPage() {
@@ -512,7 +512,7 @@ export function MapExplorerPage() {
     setSearchParams(next);
   };
 
-  const buildingsGeoJson = useMemo<GeoJSON.FeatureCollection<GeoJSON.Point>>(() => {
+  const { buildingsGeoJson, displayCoordsById } = useMemo(() => {
     const validMarkers = mapMarkers.filter(
       (m): m is MapMarkerItem & { lat: number; lng: number } =>
         typeof m.lat === 'number' &&
@@ -521,22 +521,32 @@ export function MapExplorerPage() {
         Number.isFinite(m.lng)
     );
     const spread = spreadCoLocatedPoints(validMarkers);
+    const coordsMap = new Map<string, [number, number]>();
+    const features: Array<GeoJSON.Feature<GeoJSON.Point>> = spread.map(
+      ({ item: m, coordinates, coLocatedCount }) => {
+        coordsMap.set(m.id, coordinates);
+        return {
+          type: 'Feature',
+          geometry: {
+            type: 'Point',
+            coordinates
+          },
+          properties: {
+            id: m.id,
+            riskCategory: normalizeRiskCategory(m.riskCategory),
+            normalizedAddress: m.normalizedAddress,
+            sector: m.sector,
+            coLocatedCount
+          }
+        };
+      }
+    );
     return {
-      type: 'FeatureCollection',
-      features: spread.map(({ item: m, coordinates, coLocatedCount }) => ({
-        type: 'Feature',
-        geometry: {
-          type: 'Point',
-          coordinates
-        },
-        properties: {
-          id: m.id,
-          riskCategory: normalizeRiskCategory(m.riskCategory),
-          normalizedAddress: m.normalizedAddress,
-          sector: m.sector,
-          coLocatedCount
-        }
-      }))
+      buildingsGeoJson: {
+        type: 'FeatureCollection' as const,
+        features
+      },
+      displayCoordsById: coordsMap
     };
   }, [mapMarkers]);
 
@@ -727,25 +737,28 @@ export function MapExplorerPage() {
       return;
     }
 
+    const displayCoords: [number, number] = displayCoordsById.get(selectedId) ?? [lng, lat];
+    const [displayLng, displayLat] = displayCoords;
+
     const pinEl = document.createElement('div');
     pinEl.className = 'selected-building-pin';
     pinEl.setAttribute('aria-label', selectedMapMarker.normalizedAddress);
 
     const marker = new maplibregl.Marker({ element: pinEl })
-      .setLngLat([lng, lat])
+      .setLngLat(displayCoords)
       .addTo(map);
     selectedMarkerRef.current = marker;
 
-    const flyKey = `${selectedId}:${lat}:${lng}`;
+    const flyKey = `${selectedId}:${displayLat.toFixed(6)}:${displayLng.toFixed(6)}`;
     if (lastFlyToKeyRef.current !== flyKey) {
       lastFlyToKeyRef.current = flyKey;
       map.flyTo({
-        center: [lng, lat],
+        center: displayCoords,
         zoom: Math.min(SELECTED_BUILDING_ZOOM, MAP_MAX_ZOOM),
         essential: true
       });
     }
-  }, [selectedId, selectedMapMarker]);
+  }, [selectedId, selectedMapMarker, displayCoordsById]);
 
   const closeAuthModal = useCallback(() => {
     const next = new URLSearchParams(searchParams);
@@ -978,19 +991,39 @@ export function MapExplorerPage() {
                         />
                         {photo.caption ? (
                           <figcaption className="card-meta">{photo.caption}</figcaption>
-                        ) : (
-            <div className="detail-view">
-              <button type="button" className="back-btn" onClick={handleBackToList}>
-                <span aria-hidden="true">←</span>
-                <span>Înapoi la listă</span>
-              </button>
-              <div className={detailError ? 'state-box error' : 'state-box'}>
-                {detailError
-                  ? 'Nu am putut încărca detaliile clădirii. Încearcă din nou.'
-                  : 'Se încarcă detaliile clădirii...'}
-              </div>
-            </div>
-          )}
+                        ) : null}
+                        {user && (user.role === 'curator' || user.role === 'admin') ? (
+                          <button
+                            type="button"
+                            className="photo-delete-btn"
+                            onClick={() => {
+                              if (!window.confirm('Ștergi această fotografie?')) return;
+                              setPhotoError(null);
+                              setPhotoSuccess(null);
+                              void deleteBuildingPhoto(activeBuilding.id, photo.id)
+                                .then(() => {
+                                  setDetailData((prev) =>
+                                    prev
+                                      ? {
+                                          ...prev,
+                                          photos: prev.photos.filter((p) => p.id !== photo.id)
+                                        }
+                                      : prev
+                                  );
+                                  setPhotoSuccess('Fotografia a fost ștearsă.');
+                                })
+                                .catch((err: unknown) => {
+                                  setPhotoError(
+                                    err instanceof ApiError
+                                      ? err.message
+                                      : 'Nu am putut șterge fotografia.'
+                                  );
+                                });
+                            }}
+                          >
+                            Șterge
+                          </button>
+                        ) : null}
                       </figure>
                     ))}
                   </div>
@@ -1043,17 +1076,26 @@ export function MapExplorerPage() {
                     <label className="detail-label" htmlFor="building-photo-input">
                       Adaugă fotografie (max 5 MB · JPEG, PNG, WebP)
                     </label>
-                    <input
-                      ref={photoInputRef}
-                      id="building-photo-input"
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={(e) => {
-                        setPhotoFile(e.target.files?.[0] ?? null);
-                        setPhotoError(null);
-                        setPhotoSuccess(null);
-                      }}
-                    />
+                    <div className="file-picker-row">
+                      <input
+                        ref={photoInputRef}
+                        id="building-photo-input"
+                        className="sr-only"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={(e) => {
+                          setPhotoFile(e.target.files?.[0] ?? null);
+                          setPhotoError(null);
+                          setPhotoSuccess(null);
+                        }}
+                      />
+                      <label htmlFor="building-photo-input" className="btn file-picker-btn">
+                        Alege fotografie
+                      </label>
+                      <span className="file-picker-name">
+                        {photoFile ? photoFile.name : 'Niciun fișier selectat'}
+                      </span>
+                    </div>
                     <input
                       type="text"
                       className="field-input"

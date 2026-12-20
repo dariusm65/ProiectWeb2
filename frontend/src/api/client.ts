@@ -964,3 +964,27 @@ export async function uploadBuildingPhoto(
   }
   return (await res.json()) as { photo: BuildingPhotoItem };
 }
+
+export async function deleteBuildingPhoto(
+  buildingId: string,
+  photoId: string
+): Promise<{ deleted: boolean; id: string }> {
+  const csrfToken = await fetchCsrfToken();
+  const res = await fetch(
+    `/api/buildings/${encodeURIComponent(buildingId)}/photos/${encodeURIComponent(photoId)}`,
+    {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: {
+        'X-CSRF-Token': csrfToken
+      }
+    }
+  );
+  if (!res.ok) {
+    throw new ApiError(
+      await parseErrorMessage(res, 'Nu am putut șterge fotografia.'),
+      res.status
+    );
+  }
+  return (await res.json()) as { deleted: boolean; id: string };
+}

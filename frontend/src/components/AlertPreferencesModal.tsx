@@ -188,7 +188,7 @@ export function AlertPreferencesModal({ onClose }: AlertPreferencesModalProps) {
         </span>
 
         <p className="modal-desc">
-          Alege sectorul și pragul pentru notificările pe email la cutremurele din Vrancea.
+          Alege sectorul și pragul pentru notificările pe email la cutremurele din România.
         </p>
 
         <form onSubmit={(e) => void handleSave(e)}>
@@ -230,7 +230,7 @@ export function AlertPreferencesModal({ onClose }: AlertPreferencesModalProps) {
               }}
             >
               <option value="felt_or_5">≥&nbsp;5,0&nbsp;ML sau resimțit în București</option>
-              <option value="ro_4_5">≥&nbsp;4,5&nbsp;ML în Vrancea</option>
+              <option value="ro_4_5">≥&nbsp;4,5&nbsp;ML în România</option>
             </select>
           </div>
 

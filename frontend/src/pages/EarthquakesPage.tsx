@@ -558,8 +558,10 @@ export function EarthquakesPage() {
                                 )
                               ) : seqEv.alertSentAt ? (
                                 <span className="eq-status-pill danger">Escaladare alertă</span>
-                              ) : (
+                              ) : seqEv.magnitude >= 4.0 || seqEv.feltInBucharest ? (
                                 <span className="eq-status-pill warn">Alertă suprimată</span>
+                              ) : (
+                                <span className="eq-status-pill seq">În secvență</span>
                               )}
                             </button>
                           </li>

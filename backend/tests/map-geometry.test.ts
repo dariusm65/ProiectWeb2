@@ -34,7 +34,7 @@ describe('MapLibre co-located building coordinate spreading (mapGeometry)', () =
     expect(result[1]!.coLocatedCount).toBe(1);
   });
 
-  it('spreads 2 and 12 co-located buildings into distinct coordinates with >= 7m pairwise spacing and <= 25m max offset', () => {
+  it('spreads 2 and 12 co-located buildings into distinct coordinates with >= 9m pairwise spacing and <= 26m max offset', () => {
     for (const count of [2, 12]) {
       const items: GeoPointItem[] = Array.from({ length: count }, (_, idx) => ({
         id: `building-${String(idx + 1).padStart(2, '0')}`,
@@ -58,8 +58,8 @@ describe('MapLibre co-located building coordinate spreading (mapGeometry)', () =
           r.coordinates[0],
           r.coordinates[1]
         );
-        expect(offsetFromOrigin).toBeGreaterThanOrEqual(6.9);
-        expect(offsetFromOrigin).toBeLessThanOrEqual(25);
+        expect(offsetFromOrigin).toBeGreaterThanOrEqual(8.9);
+        expect(offsetFromOrigin).toBeLessThanOrEqual(26);
       }
 
       let minPairwise = Infinity;
@@ -74,7 +74,7 @@ describe('MapLibre co-located building coordinate spreading (mapGeometry)', () =
           if (d < minPairwise) minPairwise = d;
         }
       }
-      expect(minPairwise).toBeGreaterThanOrEqual(7);
+      expect(minPairwise).toBeGreaterThanOrEqual(8.9);
     }
   });
 

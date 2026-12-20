@@ -619,6 +619,48 @@ export function createBuildingsRouter(pool: pg.Pool, config: AppConfig): Router 
     }
   );
 
+  router.delete(
+    '/:id/photos/:photoId',
+    requireRole(pool, config, 'curator', 'admin'),
+    async (req, res, next) => {
+      try {
+        const buildingIdParsed = uuidParamSchema.safeParse(req.params.id);
+        const photoIdParsed = uuidParamSchema.safeParse(req.params.photoId);
+        if (!buildingIdParsed.success || !photoIdParsed.success) {
+          res.status(400).json({ error: 'Invalid building or photo id.' });
+          return;
+        }
+
+        const deletedRes = await pool.query<{ id: string; file_path: string }>(
+          `DELETE FROM building_photos
+           WHERE id = $1 AND building_id = $2
+           RETURNING id, file_path`,
+          [photoIdParsed.data, buildingIdParsed.data]
+        );
+        const deleted = deletedRes.rows[0];
+        if (!deleted) {
+          res.status(404).json({ error: 'Building photo not found.' });
+          return;
+        }
+
+        const uploadsRoot = path.resolve(config.uploadsDir);
+        const filename = path.basename(deleted.file_path);
+        const candidatePath = path.resolve(uploadsRoot, filename);
+        if (candidatePath.startsWith(uploadsRoot + path.sep)) {
+          await fs.unlink(candidatePath).catch((unlinkErr: NodeJS.ErrnoException) => {
+            if (unlinkErr.code !== 'ENOENT') {
+              throw unlinkErr;
+            }
+          });
+        }
+
+        res.status(200).json({ deleted: true, id: deleted.id });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
   router.get('/:id', async (req, res, next) => {
     try {
       const idParsed = uuidParamSchema.safeParse(req.params.id);

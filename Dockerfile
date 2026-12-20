@@ -14,6 +14,7 @@ COPY backend/src ./backend/src
 COPY backend/migrations ./backend/migrations
 COPY data/processed/bucharest-buildings.json ./data/processed/bucharest-buildings.json
 COPY frontend/index.html ./frontend/index.html
+COPY frontend/public ./frontend/public
 COPY frontend/src ./frontend/src
 
 RUN npm run build && npm prune --omit=dev

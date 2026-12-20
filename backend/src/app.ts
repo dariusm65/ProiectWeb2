@@ -133,9 +133,28 @@ export function createApp({ pool, config, staticDir }: AppDependencies): Express
 
   const resolvedStaticDir = staticDir ?? resolveDefaultFrontendDist();
   if (resolvedStaticDir && fs.existsSync(resolvedStaticDir)) {
-    app.use(express.static(resolvedStaticDir));
+    app.use(
+      express.static(resolvedStaticDir, {
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith('.webmanifest')) {
+            res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+          } else if (path.basename(filePath) === 'sw.js') {
+            res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+            res.setHeader('Cache-Control', 'no-cache');
+          }
+        }
+      })
+    );
     app.get('*', (req, res, next) => {
-      if (req.path.startsWith('/api/') || req.path.startsWith('/uploads/')) {
+      if (
+        req.path.startsWith('/api/') ||
+        req.path.startsWith('/uploads/') ||
+        req.path.startsWith('/assets/') ||
+        req.path.startsWith('/fonts/') ||
+        req.path === '/sw.js' ||
+        req.path === '/manifest.webmanifest' ||
+        req.path === '/theme-init.js'
+      ) {
         next();
         return;
       }
