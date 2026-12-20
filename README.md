@@ -3,14 +3,14 @@
 Web application combining Bucharest's official AMCCRS assessed buildings registry (`RsI`–`RsIV`, geocoded and mapped) with real-time INFP Vrancea/Romania seismic events, deduplicated aftershock email alerts, citizen felt intensity reporting ("am simțit"), and offline-first PWA emergency safety guides.
 
 - **Live deployment:** `https://p39-bucuresti.duckdns.org` (`74.148.50.16`, Ubuntu Azure VM behind host-level `caddy.service`, `D-011`)
-- **Reference city:** Bucharest (`44.4268, 26.1025`, `D-009`, `D-010`)
+- **Reference city:** Bucharest (`44.4268, 26.1025`, `D-010`, `D-013`)
 - **Dataset provenance:** [`DATA.md`](DATA.md) — official AMCCRS registry (`data/raw/Lista Cladiri 2026.csv`, 2,801 rows, updated `2026-10-06`, `C-006`; `FIELD.md` waived per `D-012`)
 
 ## Tech Stack
 
 - **Backend:** Node.js 22 + TypeScript + Express REST API (Helmet CSP/HSTS, Zod validation, OpenAPI 3 at `/api/docs`), `HttpOnly`/`Secure`/`SameSite=Lax` cookie sessions + CSRF + live-DB RBAC (`visitor`, `subscriber`, `curator`, `admin`) + PostgreSQL-backed auth rate limiting (`D-001`, `D-002`, `C-001`).
 - **Database:** PostgreSQL 16 via `pg` (raw parameterized SQL only, sequential advisory-locked startup migrations, `unaccent` + `pg_trgm`).
-- **Frontend & PWA:** React 19 + TypeScript + Vite SPA, semantic light/dark CSS tokens (`docs/design/DESIGN.md`), Leaflet + OpenStreetMap raster tiles, `vite-plugin-pwa` (`D-006`).
+- **Frontend & PWA:** React 19 + TypeScript + Vite SPA, semantic light/dark CSS tokens (`docs/design/DESIGN.md`), MapLibre GL JS (`maplibre-gl`, native GeoJSON clustering) + Esri ArcGIS Online raster tiles (`World_Street_Map` light, `World_Dark_Gray_Base` + `World_Dark_Gray_Reference` dark), and a custom PWA Service Worker (`frontend/public/sw.js` + `frontend/public/manifest.webmanifest`) (`D-016`, `C-011`).
 - **Testing & Delivery:** Vitest + Supertest on real PostgreSQL 16, Playwright E2E & light/dark screenshot verification, Docker Compose, and GitHub Actions CI/CD (`D-003`, `D-011`).
 
 ## Quick Start (Docker Compose)

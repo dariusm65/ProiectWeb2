@@ -10,13 +10,13 @@
 - D-001 · Node.js 22 + Express + React 19/Vite + PostgreSQL 16 (`pg`, raw SQL)
 - D-002 · Cookie sessions, CSRF protection, live-DB RBAC, and persistent auth rate limiting
 - D-003 · Vitest + Supertest on real PostgreSQL 16, simulated time, Playwright, and GitHub Actions CI
-- D-006 · Leaflet + OpenStreetMap raster tiles, offline PWA safety guides, and repo-only design mocks
 - D-010 · Idempotent INFP data feed worker and Bucharest (`44.4268, 26.1025`) Vrancea seismic event alert & aftershock rule
 - D-011 · Local Docker Compose stack and Ubuntu Azure VM (`https://p39-bucuresti.duckdns.org`) behind host-level `caddy.service` (`127.0.0.1:3000:3000`)
 - D-012 · Removal of `FIELD.md` on-site field-survey deliverable
 - D-013 · Configurable `0.80` geocoding confidence threshold (`GEOCODE_CONFIDENCE_THRESHOLD`) and `auto_matched` map gate
 - D-014 · Codified aftershock grouping window, radius, magnitude escalation, and felt intensity thresholds
 - D-015 · Non-destructive duplicate candidate flagging via overlapping street-number ranges (`duplicate_group_key`)
+- D-016 · MapLibre GL JS with Esri ArcGIS Online raster tiles, custom Service Worker PWA, and repo-only design mocks
 
 ---
 
@@ -40,13 +40,6 @@
 - **Rule:** Test backend and REST API routes with Vitest + Supertest against a real PostgreSQL 16 instance. Verify aftershock time-window alert grouping with simulated time (`vi.useFakeTimers` / injected clock) across at least 5 automated tests. Use Playwright for E2E tests, light/dark UI screenshots, and offline PWA checks. Run lint, `tsc --noEmit`, Vitest + Supertest (Postgres 16 service container), `npm audit --omit=dev`, Playwright E2E, and `python3 docs/agents/tools/ledger-lint.py` in GitHub Actions CI.
 - **Why:** Validates real PostgreSQL extensions (`unaccent`, `pg_trgm`), deterministic 6-hour aftershock grouping (`TECH-03`, `DOD-03`), and offline PWA behavior (`DOD-05`).
 - **Evidence:** Owner resolution of `Q-002` and `Q-005` (`docs/agents/OPEN-QUESTIONS.md`).
-
-## D-006 · Leaflet + OpenStreetMap raster tiles, offline PWA safety guides, and repo-only design mocks
-- **Status:** approved
-- **Confirmed:** 2026-12-11
-- **Rule:** Render maps with Leaflet and OpenStreetMap raster tiles with required OSM attribution. Use `vite-plugin-pwa` to precache the app shell and official emergency safety guides ("Ce fac înainte" and "Ce fac acum") for demonstrably offline access. Maintain semantic light/dark design tokens in `docs/design/DESIGN.md`, HTML mocks in `docs/design/mocks/`, and Playwright light/dark screenshots in `docs/design/screens/`, with no external Claude Design board or Figma.
-- **Why:** Delivers dependency-light interactive mapping, reliable offline safety guidance (`MUST-05`, `TECH-04`, `DOD-05`), and repo-contained UI verification.
-- **Evidence:** Owner resolution of `Q-004`, `Q-005`, and `Q-007` (`docs/agents/OPEN-QUESTIONS.md`).
 
 ## D-010 · Idempotent INFP data feed worker and Bucharest (`44.4268, 26.1025`) Vrancea seismic event alert & aftershock rule
 - **Status:** approved
@@ -89,3 +82,9 @@
 - **Rule:** During AMCCRS import, normalize street names (`normalized_street`) and extract numeric street-number bounds (`number_start`, `number_end`). When two or more rows share the same `sector_number` and `normalized_street` with overlapping `[number_start, number_end]` intervals, assign a shared deterministic `duplicate_group_key` to all rows in the overlapping cluster without deleting or auto-merging records.
 - **Why:** Preserves official AMCCRS provenance (`external_key`) while surfacing overlapping address ranges (`Str. X 12-14` vs `Str. X nr. 14`) for human review (`TWIST-01`).
 - **Evidence:** Project owner Slice 1 approval (2026-12-12).
+
+## D-016 · MapLibre GL JS with Esri ArcGIS Online raster tiles, custom Service Worker PWA, and repo-only design mocks
+- **Status:** approved
+- **Rule:** Render interactive Bucharest maps with MapLibre GL JS (`maplibre-gl`) using native GeoJSON clustering (`clusters`, `cluster-count`, `unclustered-point`) over Esri ArcGIS Online raster tiles (`World_Street_Map` in light mode; `World_Dark_Gray_Base` + `World_Dark_Gray_Reference` in dark mode) with Esri attribution. Deliver offline PWA access via a custom Service Worker (`frontend/public/sw.js`) and web manifest (`frontend/public/manifest.webmanifest`) precaching the app shell, local fonts, `/harta`, and `/ghid` ("Ce fac înainte" and "Ce fac acum" safety guides) instead of Leaflet, OSM raster tiles, or `vite-plugin-pwa`. Maintain semantic light/dark design tokens in `docs/design/DESIGN.md`, HTML mocks in `docs/design/mocks/`, and Playwright light/dark screenshots in `docs/design/screens/`, with no external Claude Design board or Figma.
+- **Why:** Provides smooth WebGL clustering for ~2,800 Bucharest assessed buildings, native dark/light Esri basemaps without CSS tile inversion, and deterministic zero-plugin offline PWA caching (`MUST-02`, `MUST-05`, `TECH-04`, `DOD-05`).
+- **Evidence:** Live implementation in `frontend/src/pages/MapExplorerPage.tsx`, `frontend/public/sw.js`, and `frontend/public/manifest.webmanifest`, superseding `D-006` (`docs/agents/DECISIONS-SUPERSEDED.md`).

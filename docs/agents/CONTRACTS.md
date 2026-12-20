@@ -18,7 +18,8 @@
 - C-004 · OpenStreetMap Nominatim Geocoding & Raster Tiles · external · _superseded-by C-007_
 - C-005 · SMTP Email Transport (Mailpit Local/CI · Brevo Production) · external
 - C-006 · Official Bucharest AMCCRS Assessed Buildings Dataset (PMB / AMCCRS) · external
-- C-007 · OpenStreetMap Nominatim Geocoding (Bucharest) & Raster Tiles · external
+- C-007 · OpenStreetMap Nominatim Geocoding (Bucharest) & Raster Tiles · external · _superseded-by C-011_
+- C-011 · OpenStreetMap Nominatim Geocoding (Bucharest) & Esri ArcGIS Online Raster Tiles · external
 
 ---
 
@@ -80,7 +81,11 @@ None — single-repository application (`D-001`).
 - **Evidence:** `D-009` (`docs/agents/DECISIONS.md`).
 
 ### C-007 · OpenStreetMap Nominatim Geocoding (Bucharest) & Raster Tiles
-- **Status:** approved
-- **Confirmed:** 2026-12-11
+- **Status:** superseded-by C-011
 - **Interface:** Nominatim HTTP geocoding API queried at `<= 1 req/s` with a custom identifying `User-Agent`, bounded to Bucharest and cached in PostgreSQL `geocode_cache`; plus OpenStreetMap raster map tiles rendered in Leaflet with mandatory `© OpenStreetMap contributors` attribution.
-- **Evidence:** `D-006`, `D-009` (`docs/agents/DECISIONS.md`).
+- **Evidence:** `D-006`, `D-009` (`docs/agents/DECISIONS-SUPERSEDED.md`).
+
+### C-011 · OpenStreetMap Nominatim Geocoding (Bucharest) & Esri ArcGIS Online Raster Tiles
+- **Status:** approved
+- **Interface:** OpenStreetMap Nominatim HTTP geocoding API queried at `<= 1 req/s` with a custom identifying `User-Agent`, bounded to Bucharest and cached in PostgreSQL `geocode_cache`; plus Esri ArcGIS Online raster basemap tiles (`https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}` in light mode; `Canvas/World_Dark_Gray_Base` + `Canvas/World_Dark_Gray_Reference` in dark mode) rendered via MapLibre GL JS (`maplibre-gl`) with Esri attribution.
+- **Evidence:** `D-013`, `D-016` (`docs/agents/DECISIONS.md`).

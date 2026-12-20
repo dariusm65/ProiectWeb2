@@ -13,6 +13,7 @@
 - D-005 · Idempotent INFP data feed worker and Sibiu seismic event alert & aftershock rule · _superseded-by D-010_
 - D-008 · Local Docker Compose stack and Ubuntu Azure VM (`p39-sibiu.duckdns.org`) behind host-level `caddy.service` (`127.0.0.1:3000:3000`) · _superseded-by D-011_
 - D-009 · Pivot to Bucharest AMCCRS dataset (`RsI`–`RsIV`) and two-step Nominatim geocoding (0.85 threshold) · _superseded-by D-013_
+- D-006 · Leaflet + OpenStreetMap raster tiles, offline PWA safety guides, and repo-only design mocks · _superseded-by D-016_
 
 ---
 
@@ -45,3 +46,9 @@
 - **Rule:** Pivot target city from Sibiu to Bucharest (`44.4268, 26.1025`). Import Bucharest assessed buildings from the official AMCCRS (`Administrația Municipală pentru Consolidarea Clădirilor cu Risc Seismic`) dataset (`data/raw/Lista Cladiri 2026.csv`, documented in `DATA.md` with URL `https://amccrs-pmb.ro/lista-imobile-2/`, official update date `2026-10-06`, download date `2026-12-11`, Law 544/2001 public-interest reuse basis, and SHA-256 hash) via a deterministic parser normalizing `RsI`–`RsIV`, `urgency`, `consolidated`, `uncategorized`, and `Sector 1`–`Sector 6` while cleanly flagging malformed/blank classification rows. Geocode via OpenStreetMap Nominatim throttled to `<= 1 req/s` with a custom `User-Agent`, bounded to Bucharest and cached in PostgreSQL `geocode_cache`. Display an assessed building on the public map only when confidence `>= 0.85` or confirmed by a human `curator`/`admin`, preserving human decisions across re-imports.
 - **Why:** Bucharest's official AMCCRS registry provides authoritative `RsI`–`RsIV` classifications (2,801 rows) paired with real Vrancea seismic risk exposure (`MUST-01`, `TECH-01`, `TWIST-01`).
 - **Evidence:** Owner Bucharest migration directive (2026-12-11), superseding `D-004`.
+
+## D-006 · Leaflet + OpenStreetMap raster tiles, offline PWA safety guides, and repo-only design mocks
+- **Status:** superseded-by D-016
+- **Rule:** Render maps with Leaflet and OpenStreetMap raster tiles with required OSM attribution. Use `vite-plugin-pwa` to precache the app shell and official emergency safety guides ("Ce fac înainte" and "Ce fac acum") for demonstrably offline access. Maintain semantic light/dark design tokens in `docs/design/DESIGN.md`, HTML mocks in `docs/design/mocks/`, and Playwright light/dark screenshots in `docs/design/screens/`, with no external Claude Design board or Figma.
+- **Why:** Delivers dependency-light interactive mapping, reliable offline safety guidance (`MUST-05`, `TECH-04`, `DOD-05`), and repo-contained UI verification.
+- **Evidence:** Owner resolution of `Q-004`, `Q-005`, and `Q-007` (`docs/agents/OPEN-QUESTIONS.md`).
