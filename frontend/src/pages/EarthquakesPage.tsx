@@ -3,16 +3,19 @@ import { useNavigate, useParams } from 'react-router-dom';
 import {
   fetchEarthquakeDetail,
   fetchEarthquakes,
+  fetchEarthquakesStatus,
   fetchFeltReports,
   submitFeltReport,
   type EarthquakeDetailResponse,
   type EarthquakeItem,
-  type FeltReportsResponse
+  type FeltReportsResponse,
+  type InfpFeedStatusResponse
 } from '../api/client';
 import { AlertModal } from '../components/AlertModal';
 import { AlertPreferencesModal } from '../components/AlertPreferencesModal';
 import { Header } from '../components/Header';
 import { useAuth } from '../context/AuthContext';
+import { formatElapsedPhraseRo } from '../utils/formatters';
 
 type FilterMode = 'all' | 'm4' | 'felt';
 type SectorChoice = 'Sector 1' | 'Sector 2' | 'Sector 3' | 'Sector 4' | 'Sector 5' | 'Sector 6';
@@ -69,6 +72,7 @@ export function EarthquakesPage() {
   const [events, setEvents] = useState<EarthquakeItem[]>([]);
   const [listLoading, setListLoading] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
+  const [feedStatus, setFeedStatus] = useState<InfpFeedStatusResponse | null>(null);
 
   const [selectedId, setSelectedId] = useState<string | null>(routeEventId ?? null);
   const [detail, setDetail] = useState<EarthquakeDetailResponse | null>(null);
@@ -91,6 +95,20 @@ export function EarthquakesPage() {
       setSelectedId(routeEventId);
     }
   }, [routeEventId]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetchEarthquakesStatus(controller.signal)
+      .then((status) => {
+        if (!controller.signal.aborted) {
+          setFeedStatus(status);
+        }
+      })
+      .catch((err) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+      });
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -222,11 +240,38 @@ export function EarthquakesPage() {
 
       <main className="eq-page-wrap">
         <div className="eq-page-head">
-          <h1 className="eq-page-title">Cutremure Vrancea și România</h1>
-          <p className="eq-page-subtitle">
-            Monitorizare INFP în timp real, distanță față de București (44.4268, 26.1025) și rapoarte
-            „Am simțit”.
-          </p>
+          <div className="eq-page-head-row">
+            <div>
+              <h1 className="eq-page-title">Cutremure Vrancea și România</h1>
+              <p className="eq-page-subtitle">
+                Monitorizare INFP în timp real, distanță față de București (44.4268, 26.1025) și
+                rapoarte „Am simțit”.
+              </p>
+            </div>
+            {feedStatus && feedStatus.lastPollAt && feedStatus.lastStatus ? (
+              <div className="eq-feed-status" data-testid="infp-feed-status">
+                {feedStatus.lastStatus === 'ok' ? (
+                  <span className="eq-status-pill ok" role="status">
+                    <span className="eq-status-dot ok" aria-hidden="true" />
+                    Flux INFP activ · ultima verificare {formatElapsedPhraseRo(feedStatus.lastPollAt)}
+                  </span>
+                ) : (
+                  <span className="eq-status-pill danger" role="status">
+                    <span className="eq-status-dot danger" aria-hidden="true" />
+                    Flux INFP cu erori recente · ultima încercare{' '}
+                    {formatElapsedPhraseRo(feedStatus.lastPollAt)}
+                  </span>
+                )}
+                {feedStatus.activeDays > 0 ? (
+                  <span className="eq-feed-meta">
+                    {feedStatus.activeDays}{' '}
+                    {feedStatus.activeDays === 1 ? 'zi activă' : 'zile active'} ·{' '}
+                    {feedStatus.totalSuccessPolls.toLocaleString('ro-RO')} verificări reușite
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
         </div>
 
         {listError ? (

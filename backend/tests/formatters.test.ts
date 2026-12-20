@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatDaysAgoRo,
+  formatElapsedPhraseRo,
   formatPercentRo,
   formatRelativeTimeRo
 } from '../../frontend/src/utils/formatters.js';
@@ -48,5 +49,14 @@ describe('Romanian relative time & percentage formatters', () => {
     expect(formatPercentRo(144, 2799)).toBe('5,1%');
     expect(formatPercentRo(168, 2799)).toBe('6,0%');
     expect(formatPercentRo(415, 2799)).toBe('15%');
+  });
+
+  it('formats compact elapsed phrases for INFP feed status indicator', () => {
+    expect(formatElapsedPhraseRo(new Date(now - 20_000), now)).toBe('acum câteva secunde');
+    expect(formatElapsedPhraseRo(new Date(now - 60_000), now)).toBe('acum 1 min');
+    expect(formatElapsedPhraseRo(new Date(now - 15 * 60_000), now)).toBe('acum 15 min');
+    expect(formatElapsedPhraseRo(new Date(now - 3 * 3_600_000), now)).toBe('acum 3 h');
+    expect(formatElapsedPhraseRo(new Date(now - 48 * 3_600_000), now)).toBe('acum 2 zile');
+    expect(formatElapsedPhraseRo(new Date('2026-10-13T20:10:16Z'), now)).toBe('acum 67 de zile');
   });
 });

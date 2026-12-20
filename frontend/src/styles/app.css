@@ -1586,6 +1586,42 @@ select:focus-visible {
   margin-bottom: var(--space-6);
 }
 
+.eq-page-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.eq-feed-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25rem;
+}
+
+.eq-feed-meta {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.eq-status-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--radius-pill);
+  flex-shrink: 0;
+}
+
+.eq-status-dot.ok {
+  background: var(--color-status-ok-fg);
+}
+
+.eq-status-dot.danger {
+  background: var(--color-status-danger-fg);
+}
+
 .eq-page-title {
   margin: 0;
   font-size: 1.625rem;

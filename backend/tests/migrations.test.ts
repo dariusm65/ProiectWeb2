@@ -22,7 +22,8 @@ describe('PostgreSQL 16 startup migrations and initial P39 schema', () => {
       '002_buildings_and_earthquakes.sql',
       '003_subscriptions_sector.sql',
       '004_slice2_indexes_and_constraints.sql',
-      '005_curator_and_photos.sql'
+      '005_curator_and_photos.sql',
+      '006_infp_poll_daily.sql'
     ]);
     expect(firstRun.skipped).toHaveLength(0);
 
@@ -33,19 +34,21 @@ describe('PostgreSQL 16 startup migrations and initial P39 schema', () => {
       '002_buildings_and_earthquakes.sql',
       '003_subscriptions_sector.sql',
       '004_slice2_indexes_and_constraints.sql',
-      '005_curator_and_photos.sql'
+      '005_curator_and_photos.sql',
+      '006_infp_poll_daily.sql'
     ]);
 
     const ledger = await pool.query<{ version: string; checksum: string }>(
       'SELECT version, checksum FROM schema_migrations ORDER BY version ASC'
     );
-    expect(ledger.rows).toHaveLength(5);
+    expect(ledger.rows).toHaveLength(6);
     expect(ledger.rows.map((r) => r.version)).toEqual([
       '001_initial_schema.sql',
       '002_buildings_and_earthquakes.sql',
       '003_subscriptions_sector.sql',
       '004_slice2_indexes_and_constraints.sql',
-      '005_curator_and_photos.sql'
+      '005_curator_and_photos.sql',
+      '006_infp_poll_daily.sql'
     ]);
     for (const row of ledger.rows) {
       expect(row.checksum).toMatch(/^[a-f0-9]{64}$/);
@@ -74,6 +77,7 @@ describe('PostgreSQL 16 startup migrations and initial P39 schema', () => {
       'buildings',
       'felt_reports',
       'geocode_cache',
+      'infp_poll_daily',
       'schema_migrations',
       'seismic_events',
       'sessions',

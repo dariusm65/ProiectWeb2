@@ -50,6 +50,7 @@ export function createTestPool(): pg.Pool {
 export async function resetMutableTables(pool: pg.Pool): Promise<void> {
   await pool.query(`
     TRUNCATE TABLE
+      infp_poll_daily,
       felt_reports,
       alert_deliveries,
       subscriptions,

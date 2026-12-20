@@ -164,6 +164,92 @@ export function createEarthquakesRouter(pool: pg.Pool, config: AppConfig): Route
     }
   });
 
+  // Registered before /:id so Express does not treat "status" as an event ID
+  router.get('/status', async (_req, res, next) => {
+    try {
+      const [latestRes, totalsRes, recentRes] = await Promise.all([
+        pool.query<{
+          last_poll_at: Date;
+          last_status: 'ok' | 'error';
+          last_polled_count: number;
+          last_inserted_count: number;
+        }>(
+          `SELECT last_poll_at, last_status, last_polled_count, last_inserted_count
+           FROM infp_poll_daily
+           ORDER BY last_poll_at DESC, poll_date DESC
+           LIMIT 1`
+        ),
+        pool.query<{
+          first_poll_at: Date | null;
+          active_days: string;
+          total_success_polls: string;
+          total_error_polls: string;
+          first_ingested_at: Date | null;
+        }>(
+          `SELECT
+             (SELECT MIN(first_poll_at) FROM infp_poll_daily) AS first_poll_at,
+             (SELECT COUNT(*) FILTER (WHERE success_count > 0) FROM infp_poll_daily) AS active_days,
+             (SELECT COALESCE(SUM(success_count), 0) FROM infp_poll_daily) AS total_success_polls,
+             (SELECT COALESCE(SUM(error_count), 0) FROM infp_poll_daily) AS total_error_polls,
+             (SELECT MIN(ingested_at) FROM seismic_events) AS first_ingested_at`
+        ),
+        pool.query<{
+          poll_date: string;
+          first_poll_at: Date;
+          last_poll_at: Date;
+          success_count: number;
+          error_count: number;
+          last_status: 'ok' | 'error';
+          last_polled_count: number;
+          last_inserted_count: number;
+          last_error: string | null;
+        }>(
+          `SELECT
+             TO_CHAR(poll_date, 'YYYY-MM-DD') AS poll_date,
+             first_poll_at,
+             last_poll_at,
+             success_count,
+             error_count,
+             last_status,
+             last_polled_count,
+             last_inserted_count,
+             last_error
+           FROM infp_poll_daily
+           ORDER BY poll_date DESC
+           LIMIT 30`
+        )
+      ]);
+
+      const latest = latestRes.rows[0] ?? null;
+      const totals = totalsRes.rows[0];
+
+      res.status(200).json({
+        lastPollAt: latest ? latest.last_poll_at.toISOString() : null,
+        lastStatus: latest ? latest.last_status : null,
+        lastPolledCount: latest ? Number(latest.last_polled_count) : 0,
+        lastInsertedCount: latest ? Number(latest.last_inserted_count) : 0,
+        firstPollAt: totals?.first_poll_at ? totals.first_poll_at.toISOString() : null,
+        firstIngestedAt: totals?.first_ingested_at ? totals.first_ingested_at.toISOString() : null,
+        activeDays: Number(totals?.active_days ?? 0),
+        totalSuccessPolls: Number(totals?.total_success_polls ?? 0),
+        totalErrorPolls: Number(totals?.total_error_polls ?? 0),
+        recentDays: recentRes.rows.map((row) => ({
+          pollDate: row.poll_date,
+          firstPollAt: row.first_poll_at.toISOString(),
+          lastPollAt: row.last_poll_at.toISOString(),
+          successCount: Number(row.success_count),
+          errorCount: Number(row.error_count),
+          lastStatus: row.last_status,
+          lastPolledCount: Number(row.last_polled_count),
+          lastInsertedCount: Number(row.last_inserted_count),
+          lastError: row.last_error
+        }))
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   router.get('/:id', async (req, res, next) => {
     try {
       const rawId = req.params.id.trim();

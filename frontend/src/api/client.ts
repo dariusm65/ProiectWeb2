@@ -171,6 +171,31 @@ export interface EarthquakeDetailResponse {
   feltReportsCount: number;
 }
 
+export interface InfpDailyPollDay {
+  pollDate: string;
+  firstPollAt: string;
+  lastPollAt: string;
+  successCount: number;
+  errorCount: number;
+  lastStatus: 'ok' | 'error';
+  lastPolledCount: number;
+  lastInsertedCount: number;
+  lastError: string | null;
+}
+
+export interface InfpFeedStatusResponse {
+  lastPollAt: string | null;
+  lastStatus: 'ok' | 'error' | null;
+  lastPolledCount: number;
+  lastInsertedCount: number;
+  firstPollAt: string | null;
+  firstIngestedAt: string | null;
+  activeDays: number;
+  totalSuccessPolls: number;
+  totalErrorPolls: number;
+  recentDays: InfpDailyPollDay[];
+}
+
 export interface FeltReportItem {
   id: string;
   seismicEventId: string;
@@ -703,6 +728,27 @@ export async function fetchEarthquakes(
       throw err;
     }
     return { total: OFFLINE_EARTHQUAKES.length, items: OFFLINE_EARTHQUAKES, offlineFallback: true };
+  }
+}
+
+export async function fetchEarthquakesStatus(
+  signal?: AbortSignal
+): Promise<InfpFeedStatusResponse | null> {
+  try {
+    const res = await fetch('/api/earthquakes/status', {
+      method: 'GET',
+      credentials: 'include',
+      signal
+    });
+    if (!res.ok) {
+      return null;
+    }
+    return (await res.json()) as InfpFeedStatusResponse;
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw err;
+    }
+    return null;
   }
 }
 

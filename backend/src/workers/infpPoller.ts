@@ -1,6 +1,6 @@
 import type pg from 'pg';
 import type { AppConfig } from '../config.js';
-import { pollInfpOnce } from '../ingest/infp.js';
+import { pollInfpOnce, recordInfpPollRun } from '../ingest/infp.js';
 
 export interface InfpPollerHandle {
   stop: () => void;
@@ -18,11 +18,32 @@ export function startInfpPoller(pool: pg.Pool, config: AppConfig): InfpPollerHan
   }
 
   let running = false;
+  const safeRecordTelemetry = async (
+    payload: Parameters<typeof recordInfpPollRun>[1]
+  ): Promise<void> => {
+    try {
+      await recordInfpPollRun(pool, payload);
+    } catch (telemetryErr) {
+      if (config.nodeEnv !== 'test') {
+        console.warn(
+          '[p39-infp] telemetry write failed:',
+          telemetryErr instanceof Error ? telemetryErr.message : telemetryErr
+        );
+      }
+    }
+  };
+
   const runTick = async () => {
     if (running) return;
     running = true;
     try {
       const res = await pollInfpOnce(pool, config);
+      await safeRecordTelemetry({
+        status: res.ok ? 'ok' : 'error',
+        polledCount: res.fetchedCount,
+        insertedCount: res.insertedCount,
+        errorMessage: res.error ?? null
+      });
       if (config.nodeEnv !== 'test') {
         if (res.ok) {
           console.log(
@@ -33,8 +54,15 @@ export function startInfpPoller(pool: pg.Pool, config: AppConfig): InfpPollerHan
         }
       }
     } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      await safeRecordTelemetry({
+        status: 'error',
+        polledCount: 0,
+        insertedCount: 0,
+        errorMessage: message
+      });
       if (config.nodeEnv !== 'test') {
-        console.warn('[p39-infp] unexpected error:', err instanceof Error ? err.message : err);
+        console.warn('[p39-infp] unexpected error:', message);
       }
     } finally {
       running = false;

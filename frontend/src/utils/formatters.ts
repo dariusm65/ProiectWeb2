@@ -26,6 +26,27 @@ export function formatDaysAgoRo(days: number): string {
   return `acum ${safeDays} de zile`;
 }
 
+export function formatElapsedPhraseRo(
+  occurredAt: string | Date,
+  nowMs: number = Date.now()
+): string {
+  const date = occurredAt instanceof Date ? occurredAt : new Date(occurredAt);
+  const elapsedMs = Math.max(0, nowMs - date.getTime());
+  const elapsedMins = Math.floor(elapsedMs / 60_000);
+  const elapsedHours = Math.floor(elapsedMs / 3_600_000);
+
+  if (elapsedMins < 1) {
+    return 'acum câteva secunde';
+  }
+  if (elapsedMins < 60) {
+    return `acum ${elapsedMins} min`;
+  }
+  if (elapsedHours < 48) {
+    return `acum ${elapsedHours} h`;
+  }
+  return formatDaysAgoRo(Math.floor(elapsedHours / 24));
+}
+
 export function formatRelativeTimeRo(
   occurredAt: string | Date,
   nowMs: number = Date.now()

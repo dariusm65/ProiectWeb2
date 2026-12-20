@@ -328,6 +328,17 @@ export const openApiSpec = {
         responses: { '200': { description: 'Paginated seismic events' }, '400': { description: 'Invalid query' } }
       }
     },
+    '/api/earthquakes/status': {
+      get: {
+        summary: 'Get persistent INFP poller telemetry and daily continuity status (C-008)',
+        responses: {
+          '200': {
+            description:
+              'Latest poll timestamp/status, active days count, total success/error polls, and last 30 UTC days'
+          }
+        }
+      }
+    },
     '/api/earthquakes/{id}': {
       get: {
         summary: 'Get seismic event details, parent sequence, and grouped aftershocks (C-008)',

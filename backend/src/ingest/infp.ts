@@ -441,6 +441,63 @@ export function buildInfpRequestUrl(feedUrl: string): string {
   return url.toString();
 }
 
+export interface RecordInfpPollRunInput {
+  status: 'ok' | 'error';
+  polledCount?: number;
+  insertedCount?: number;
+  errorMessage?: string | null;
+  polledAt?: Date;
+}
+
+export async function recordInfpPollRun(
+  pool: pg.Pool,
+  input: RecordInfpPollRunInput
+): Promise<void> {
+  const polledAt = input.polledAt ?? new Date();
+  const pollDateUtc = polledAt.toISOString().slice(0, 10);
+  const successInc = input.status === 'ok' ? 1 : 0;
+  const errorInc = input.status === 'error' ? 1 : 0;
+  const polledCount = Math.max(0, Math.trunc(input.polledCount ?? 0));
+  const insertedCount = Math.max(0, Math.trunc(input.insertedCount ?? 0));
+  const lastError =
+    input.status === 'ok'
+      ? null
+      : (input.errorMessage?.trim() || 'Unknown INFP poll error').slice(0, 500);
+
+  await pool.query(
+    `INSERT INTO infp_poll_daily (
+       poll_date,
+       first_poll_at,
+       last_poll_at,
+       success_count,
+       error_count,
+       last_status,
+       last_polled_count,
+       last_inserted_count,
+       last_error
+     ) VALUES ($1::date, $2::timestamptz, $2::timestamptz, $3, $4, $5, $6, $7, $8)
+     ON CONFLICT (poll_date) DO UPDATE SET
+       first_poll_at = LEAST(infp_poll_daily.first_poll_at, EXCLUDED.first_poll_at),
+       last_poll_at = GREATEST(infp_poll_daily.last_poll_at, EXCLUDED.last_poll_at),
+       success_count = infp_poll_daily.success_count + EXCLUDED.success_count,
+       error_count = infp_poll_daily.error_count + EXCLUDED.error_count,
+       last_status = EXCLUDED.last_status,
+       last_polled_count = EXCLUDED.last_polled_count,
+       last_inserted_count = EXCLUDED.last_inserted_count,
+       last_error = EXCLUDED.last_error`,
+    [
+      pollDateUtc,
+      polledAt.toISOString(),
+      successInc,
+      errorInc,
+      input.status,
+      polledCount,
+      insertedCount,
+      lastError
+    ]
+  );
+}
+
 export async function pollInfpOnce(
   pool: pg.Pool,
   config: AppConfig,
