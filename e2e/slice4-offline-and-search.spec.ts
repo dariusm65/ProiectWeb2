@@ -277,4 +277,53 @@ test.describe('Slice 4: Offline PWA safety guide (DOD-05) and 5-address search (
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
   });
+
+  test('MUST-07: renders live PostgreSQL building statistics on /ghid matching GET /api/buildings/stats', async ({
+    page,
+    request
+  }) => {
+    const apiRes = await request.get('/api/buildings/stats');
+    expect(apiRes.status()).toBe(200);
+    const stats = (await apiRes.json()) as {
+      totalBuildings: number;
+      geocoding: { visibleOnMap: number };
+      byConsolidationStatus: Record<string, number>;
+      sectorBreakdown: Array<{ sector: string; total: number; highRisk: number; consolidated: number }>;
+      hasConsolidationYears: boolean;
+    };
+    expect(stats.totalBuildings).toBeGreaterThanOrEqual(SEEDED_ADDRESSES.length);
+
+    await page.goto('/ghid');
+    await expect(page.getByTestId('stats-total-buildings')).toHaveText(
+      stats.totalBuildings.toLocaleString('ro-RO')
+    );
+    await expect(page.getByTestId('stats-visible-on-map')).toHaveText(
+      stats.geocoding.visibleOnMap.toLocaleString('ro-RO')
+    );
+    await expect(page.getByTestId('stats-consolidated-count')).toHaveText(
+      (stats.byConsolidationStatus.consolidated ?? 0).toLocaleString('ro-RO')
+    );
+
+    const sectorTable = page.getByTestId('stats-sector-table');
+    await expect(sectorTable).toBeVisible();
+    for (const row of stats.sectorBreakdown) {
+      const tr = sectorTable.locator('tbody tr', { hasText: row.sector });
+      await expect(tr).toBeVisible();
+      await expect(tr.locator('td').last()).toHaveText(row.total.toLocaleString('ro-RO'));
+    }
+
+    const riskBreakdown = page.getByTestId('stats-risk-breakdown');
+    await expect(riskBreakdown.locator('[data-risk-category="urgency"] .risk-fill')).toHaveCSS(
+      'background-color',
+      'rgb(168, 85, 247)'
+    );
+    await expect(riskBreakdown.locator('[data-risk-category="consolidated"] .risk-fill')).toHaveCSS(
+      'background-color',
+      'rgb(59, 130, 246)'
+    );
+
+    if (!stats.hasConsolidationYears) {
+      await expect(page.getByTestId('stats-consolidation-note')).toBeVisible();
+    }
+  });
 });

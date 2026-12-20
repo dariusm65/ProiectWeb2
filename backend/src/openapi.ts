@@ -240,6 +240,18 @@ export const openApiSpec = {
         responses: { '200': { description: 'Paginated assessed buildings' }, '400': { description: 'Invalid query' } }
       }
     },
+    '/api/buildings/stats': {
+      get: {
+        summary:
+          'Get live PostgreSQL building aggregations by risk category, sector breakdown, geocoding/review coverage, and consolidation year availability (C-008)',
+        responses: {
+          '200': {
+            description:
+              'Aggregated building statistics (totals, byRiskCategory, bySector, sectorBreakdown, byConsolidationStatus, geocoding, consolidationByYear)'
+          }
+        }
+      }
+    },
     '/api/buildings/{id}': {
       get: {
         summary: 'Get assessed building details, photos, and duplicate-group siblings (C-008)',
@@ -298,7 +310,8 @@ export const openApiSpec = {
     },
     '/api/stats/summary': {
       get: {
-        summary: 'Get summary statistics by risk category, sector, consolidation, and geocoding coverage (C-008)',
+        summary:
+          'Alias of /api/buildings/stats: summary statistics by risk category, sector breakdown, consolidation, and geocoding coverage (C-008)',
         responses: { '200': { description: 'Summary statistics' } }
       }
     },

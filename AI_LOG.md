@@ -89,3 +89,22 @@ Ce am respins / corectat și de ce:
 - Am eliminat fallback-ul secret din `backend/src/routes/earthquakes.ts`, am aliniat `issueCsrfHandler` la `config.cookieSecure`, am limitat `page` la `100_000` și am exclus `/uploads/` din fallback-ul SPA.
 - Am actualizat `docs/REQUIREMENTS.md` (`MUST-01`–`MUST-06`, `TECH-01`, `TECH-04`, `TWIST-01` → `OK`; `MUST-07`, `DOD-02` → `PARTIAL`) și `DATA.md`.
 Ce am verificat: `npm run lint`, `npm run typecheck`, `npm test` (12 fișiere / 47 teste pe PostgreSQL 16), `npm --prefix frontend run build`, `npm --prefix backend run build`, `npx playwright test` (7 teste E2E) și `python3 docs/agents/tools/ledger-lint.py`.
+
+## 2026-12-16 · Harta Esri, legenda și etichetele U1–U3
+Unealta: Antigravity CLI (`agy`)
+Ce am cerut (pe scurt): o hartă fără watermark, verificarea feed-ului INFP și alinierea culorilor și formelor din legendă cu punctele de pe hartă, plus o explicație clară pentru categoriile U1–U3.
+Ce am primit: fundalul Esri ArcGIS (pe ambele teme), feed-ul INFP curățat de filtrul vechi de dată, paleta unificată și un tooltip/explicație pentru U1–U3 (normativul vechi P100-92).
+Ce am respins / corectat și de ce:
+- Am scos roșul de la clustere și am lăsat doar nuanțe de gri, ca să nu se confunde cu clădirile RsI.
+- Am schimbat U1–U3 din albastru deschis în mov, pentru că semăna prea mult cu griul de la clădirile neîncadrate.
+- Am păstrat o singură culoare mov pe hartă și în legendă (mai aerisit), dar în bara din stânga am cerut să apară codul exact (`U1`, `U2` sau `U3`) (commit `39f5108`).
+Ce am verificat: smoke test-ul pe site-ul live (toate verificările verzi) și răspunsul direct din feed-ul INFP (cel mai recent cutremur disponibil în sursa lor era din 13 octombrie 2026, ML 1.46).
+
+## 2026-12-20 · Statistici reale pe /ghid (MUST-07)
+Unealta: Antigravity CLI (`agy`)
+Ce am cerut (pe scurt): înlocuirea cifrelor statice din pagina `/ghid` cu statistici calculate live din PostgreSQL (totaluri, categorii de risc și sectoare 1–6).
+Ce am primit: un endpoint nou (`GET /api/buildings/stats`), pagina `/ghid` actualizată cu date reale și culorile aliniate cu harta (ghidul de siguranță rămâne disponibil offline), plus teste noi și documentația actualizată.
+Ce am respins / corectat și de ce:
+- Datele oficiale AMCCRS nu au o coloană clară pentru anul consolidării (doar mențiuni în text liber), așa că am afișat o notă explicativă în loc să aproximez ani și am păstrat `MUST-07` ca `PARTIAL`.
+- Prima rulare `npm test` nu a putut accesa baza de date din sandbox, așa că am rerulat testele pe PostgreSQL 16.
+Ce am verificat: build-urile, lint/typecheck, `ledger-lint.py`, 49/49 teste backend și 8/8 teste E2E Playwright — toate verzi.

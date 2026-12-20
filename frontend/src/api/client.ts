@@ -92,21 +92,59 @@ export interface ReviewQueueResponse {
   items: ReviewQueueItem[];
 }
 
-export interface StatsSummary {
+export interface SectorRiskCounts {
+  RsI: number;
+  RsII: number;
+  RsIII: number;
+  RsIV: number;
+  urgency: number;
+  consolidated: number;
+  uncategorized: number;
+}
+
+export interface SectorStatsRow {
+  sector: string;
+  sectorNumber: number | null;
+  total: number;
+  highRisk: number;
+  consolidated: number;
+  visibleOnMap: number;
+  byRiskCategory: SectorRiskCounts;
+}
+
+export interface ConsolidationYearRow {
+  year: number;
+  count: number;
+}
+
+export interface BuildingStatsResponse {
   totalBuildings: number;
+  geocodedCount: number;
+  pendingManualReview: number;
+  lastUpdatedAt: string | null;
   byRiskCategory: Record<string, number>;
   bySector: Record<string, number>;
+  sectorBreakdown: SectorStatsRow[];
   byConsolidationStatus: Record<string, number>;
   geocoding: {
     threshold: number;
     visibleOnMap: number;
+    geocodedCount: number;
     confirmed: number;
     autoMatched: number;
     pending: number;
     rejected: number;
+    geocodePendingReview: number;
+    duplicateCandidates: number;
+    pendingManualReview: number;
     coveragePercent: number;
   };
+  consolidationByYear: ConsolidationYearRow[];
+  hasConsolidationYears: boolean;
+  consolidationYearNote: string;
 }
+
+export type StatsSummary = BuildingStatsResponse;
 
 export interface EarthquakeItem {
   id: string;
@@ -305,41 +343,6 @@ export const OFFLINE_BUILDINGS: BuildingItem[] = [
     geocodeStatus: 'auto_matched'
   }
 ];
-
-export const OFFLINE_STATS: StatsSummary = {
-  totalBuildings: 2799,
-  byRiskCategory: {
-    RsI: 415,
-    RsII: 483,
-    RsIII: 298,
-    RsIV: 89,
-    urgency: 1124,
-    consolidated: 118,
-    uncategorized: 272
-  },
-  bySector: {
-    'Sector 1': 845,
-    'Sector 2': 612,
-    'Sector 3': 728,
-    'Sector 4': 294,
-    'Sector 5': 195,
-    'Sector 6': 125
-  },
-  byConsolidationStatus: {
-    consolidated: 118,
-    in_progress: 0,
-    not_consolidated: 2681
-  },
-  geocoding: {
-    threshold: 0.8,
-    visibleOnMap: 2519,
-    confirmed: 1420,
-    autoMatched: 1099,
-    pending: 280,
-    rejected: 0,
-    coveragePercent: 90
-  }
-};
 
 export const OFFLINE_EARTHQUAKES: EarthquakeItem[] = [
   {
@@ -607,30 +610,21 @@ export async function fetchBuildingDetail(
   }
 }
 
-export async function fetchStatsSummary(signal?: AbortSignal): Promise<{
-  summary: StatsSummary;
-  offlineFallback: boolean;
-}> {
-  try {
-    const res = await fetch('/api/stats/summary', {
-      method: 'GET',
-      credentials: 'include',
-      signal
-    });
-    if (!res.ok) {
-      throw new ApiError('Nu am putut încărca statisticile.', res.status);
-    }
-    const summary = (await res.json()) as StatsSummary;
-    if (summary.totalBuildings === 0) {
-      return { summary: OFFLINE_STATS, offlineFallback: true };
-    }
-    return { summary, offlineFallback: false };
-  } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError') {
-      throw err;
-    }
-    return { summary: OFFLINE_STATS, offlineFallback: true };
+export async function fetchBuildingStats(
+  signal?: AbortSignal
+): Promise<BuildingStatsResponse> {
+  const res = await fetch('/api/buildings/stats', {
+    method: 'GET',
+    credentials: 'include',
+    signal
+  });
+  if (!res.ok) {
+    throw new ApiError(
+      await parseErrorMessage(res, 'Nu am putut încărca statisticile clădirilor.'),
+      res.status
+    );
   }
+  return (await res.json()) as BuildingStatsResponse;
 }
 
 export async function fetchLatestEarthquakes(

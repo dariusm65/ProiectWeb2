@@ -8,6 +8,7 @@ import { z } from 'zod';
 import type { AppConfig } from '../config.js';
 import { stripDiacriticsLower } from '../ingest/importAmccrs.js';
 import { requireRole } from '../middleware/auth.js';
+import { computeBuildingsStats } from './stats.js';
 
 const listBuildingsQuerySchema = z
   .object({
@@ -326,7 +327,16 @@ export function createBuildingsRouter(pool: pg.Pool, config: AppConfig): Router 
     }
   });
 
-  // Registered before /:id so Express does not treat "review-queue" as a UUID parameter
+  // Registered before /:id so Express does not treat "stats" or "review-queue" as a UUID parameter
+  router.get('/stats', async (_req, res, next) => {
+    try {
+      const stats = await computeBuildingsStats(pool, config);
+      res.status(200).json(stats);
+    } catch (err) {
+      next(err);
+    }
+  });
+
   router.get(
     '/review-queue',
     requireRole(pool, config, 'curator', 'admin'),

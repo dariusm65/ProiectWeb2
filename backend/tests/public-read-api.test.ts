@@ -137,9 +137,179 @@ describe('Public read API endpoints (C-008) & OpenAPI documentation', () => {
     const docsRes = await request(app).get('/api/docs.json');
     expect(docsRes.status).toBe(200);
     expect(docsRes.body.paths['/api/buildings']).toBeDefined();
+    expect(docsRes.body.paths['/api/buildings/stats']).toBeDefined();
     expect(docsRes.body.paths['/api/buildings/{id}']).toBeDefined();
     expect(docsRes.body.paths['/api/stats/summary']).toBeDefined();
     expect(docsRes.body.paths['/api/earthquakes']).toBeDefined();
     expect(docsRes.body.paths['/api/earthquakes/{id}']).toBeDefined();
+  });
+
+  it('computes live PostgreSQL aggregations on GET /api/buildings/stats without clashing with /:id', async () => {
+    const app = createApp({ pool, config });
+
+    // Empty table still returns 200 (proves /stats is matched before /:id)
+    const emptyRes = await request(app).get('/api/buildings/stats');
+    expect(emptyRes.status).toBe(200);
+    expect(emptyRes.body.totalBuildings).toBe(0);
+    expect(emptyRes.body.geocodedCount).toBe(0);
+    expect(emptyRes.body.pendingManualReview).toBe(0);
+    expect(emptyRes.body.lastUpdatedAt).toBeNull();
+    expect(emptyRes.body.sectorBreakdown).toHaveLength(6);
+    expect(emptyRes.body.consolidationByYear).toEqual([]);
+    expect(emptyRes.body.hasConsolidationYears).toBe(false);
+    expect(typeof emptyRes.body.consolidationYearNote).toBe('string');
+
+    // Non-UUID id still validates as 400 on /:id
+    const invalidIdRes = await request(app).get('/api/buildings/not-a-uuid');
+    expect(invalidIdRes.status).toBe(400);
+
+    // Seed diverse rows across sectors, all 7 risk categories, geocode statuses, and duplicate candidates
+    await pool.query(
+      `INSERT INTO buildings (
+         external_key, raw_address, street_address, normalized_address, search_address,
+         normalized_street, street_number, number_start, number_end, sector, sector_number,
+         risk_category, seismic_risk_class, consolidation_status, lat, lng,
+         geocode_confidence, geocode_status, duplicate_group_key, duplicate_status, raw_hash
+       ) VALUES
+       (
+         'stats-1', 'Calea Victoriei 10', 'Calea Victoriei',
+         'Calea Victoriei 10, Sector 1, București', 'calea victoriei 10 sector 1 bucuresti',
+         'calea victoriei', '10', 10, 10, 'Sector 1', 1,
+         'RsI', 'RsI', 'not_consolidated', 44.435, 26.098, 0.92, 'auto_matched', NULL, 'none', 'sh1'
+       ),
+       (
+         'stats-2', 'Calea Victoriei 12', 'Calea Victoriei',
+         'Calea Victoriei 12, Sector 1, București', 'calea victoriei 12 sector 1 bucuresti',
+         'calea victoriei', '12', 12, 12, 'Sector 1', 1,
+         'RsII', 'RsII', 'not_consolidated', 44.436, 26.099, 0.70, 'auto_matched', 'dup:s1:victoriei:12', 'candidate', 'sh2'
+       ),
+       (
+         'stats-3', 'Str. Batiștei 5', 'Strada Batiștei',
+         'Strada Batiștei 5, Sector 2, București', 'strada batistei 5 sector 2 bucuresti',
+         'strada batistei', '5', 5, 5, 'Sector 2', 2,
+         'RsIII', 'RsIII', 'not_consolidated', 44.440, 26.105, 0.95, 'confirmed', 'dup:s2:batistei:5', 'candidate', 'sh3'
+       ),
+       (
+         'stats-4', 'Str. Blănari 8', 'Strada Blănari',
+         'Strada Blănari 8, Sector 3, București', 'strada blanari 8 sector 3 bucuresti',
+         'strada blanari', '8', 8, 8, 'Sector 3', 3,
+         'RsIV', 'RsIV', 'not_consolidated', NULL, NULL, NULL, 'pending', NULL, 'none', 'sh4'
+       ),
+       (
+         'stats-5', 'Calea Moșilor 40', 'Calea Moșilor',
+         'Calea Moșilor 40, Sector 3, București', 'calea mosilor 40 sector 3 bucuresti',
+         'calea mosilor', '40', 40, 40, 'Sector 3', 3,
+         'urgency', NULL, 'not_consolidated', 44.434, 26.109, 0.88, 'auto_matched', NULL, 'none', 'sh5'
+       ),
+       (
+         'stats-6', 'Bd. Regina Elisabeta 3', 'Bulevardul Regina Elisabeta',
+         'Bulevardul Regina Elisabeta 3, Sector 5, București', 'bulevardul regina elisabeta 3 sector 5 bucuresti',
+         'bulevardul regina elisabeta', '3', 3, 3, 'Sector 5', 5,
+         'consolidated', NULL, 'consolidated', 44.435, 26.096, 1.0, 'confirmed', NULL, 'none', 'sh6'
+       ),
+       (
+         'stats-7', 'Bd. Iuliu Maniu 14', 'Bulevardul Iuliu Maniu',
+         'Bulevardul Iuliu Maniu 14, Sector 6, București', 'bulevardul iuliu maniu 14 sector 6 bucuresti',
+         'bulevardul iuliu maniu', '14', 14, 14, 'Sector 6', 6,
+         'uncategorized', NULL, 'not_consolidated', NULL, NULL, NULL, 'rejected', NULL, 'none', 'sh7'
+       )`
+    );
+
+    const statsRes = await request(app).get('/api/buildings/stats');
+    expect(statsRes.status).toBe(200);
+
+    expect(statsRes.body.totalBuildings).toBe(7);
+    expect(statsRes.body.geocodedCount).toBe(5);
+    expect(statsRes.body.geocoding.visibleOnMap).toBe(4);
+    expect(statsRes.body.geocoding.confirmed).toBe(2);
+    expect(statsRes.body.geocoding.autoMatched).toBe(3);
+    expect(statsRes.body.geocoding.pending).toBe(1);
+    expect(statsRes.body.geocoding.rejected).toBe(1);
+    // Low-confidence auto_matched (stats-2) + pending (stats-4) + rejected (stats-7) = 3 geocode pending review
+    expect(statsRes.body.geocoding.geocodePendingReview).toBe(3);
+    // stats-2 + stats-3 = 2 duplicate candidates
+    expect(statsRes.body.geocoding.duplicateCandidates).toBe(2);
+    // Union of geocodePendingReview and duplicateCandidates = {stats-2, stats-3, stats-4, stats-7} = 4
+    expect(statsRes.body.pendingManualReview).toBe(4);
+    expect(statsRes.body.geocoding.pendingManualReview).toBe(4);
+    expect(statsRes.body.geocoding.coveragePercent).toBe(57.14);
+    expect(statsRes.body.lastUpdatedAt).not.toBeNull();
+
+    expect(statsRes.body.byRiskCategory).toEqual({
+      RsI: 1,
+      RsII: 1,
+      RsIII: 1,
+      RsIV: 1,
+      urgency: 1,
+      consolidated: 1,
+      uncategorized: 1
+    });
+
+    const riskSum = Object.values(statsRes.body.byRiskCategory as Record<string, number>).reduce(
+      (sum, n) => sum + n,
+      0
+    );
+    expect(riskSum).toBe(7);
+
+    expect(statsRes.body.bySector).toEqual({
+      'Sector 1': 2,
+      'Sector 2': 1,
+      'Sector 3': 2,
+      'Sector 4': 0,
+      'Sector 5': 1,
+      'Sector 6': 1
+    });
+
+    const sectorBreakdown = statsRes.body.sectorBreakdown as Array<{
+      sector: string;
+      total: number;
+      highRisk: number;
+      consolidated: number;
+      visibleOnMap: number;
+      byRiskCategory: Record<string, number>;
+    }>;
+    expect(sectorBreakdown.map((s) => s.sector)).toEqual([
+      'Sector 1',
+      'Sector 2',
+      'Sector 3',
+      'Sector 4',
+      'Sector 5',
+      'Sector 6'
+    ]);
+    expect(sectorBreakdown[0]).toMatchObject({
+      sector: 'Sector 1',
+      total: 2,
+      highRisk: 2,
+      consolidated: 0,
+      visibleOnMap: 1
+    });
+    expect(sectorBreakdown[2]).toMatchObject({
+      sector: 'Sector 3',
+      total: 2,
+      highRisk: 0,
+      consolidated: 0,
+      visibleOnMap: 1
+    });
+    expect(sectorBreakdown[2]!.byRiskCategory.urgency).toBe(1);
+    expect(sectorBreakdown[4]).toMatchObject({
+      sector: 'Sector 5',
+      total: 1,
+      highRisk: 0,
+      consolidated: 1,
+      visibleOnMap: 1
+    });
+
+    expect(statsRes.body.byConsolidationStatus).toEqual({
+      consolidated: 1,
+      in_progress: 0,
+      not_consolidated: 6
+    });
+    expect(statsRes.body.consolidationByYear).toEqual([]);
+    expect(statsRes.body.hasConsolidationYears).toBe(false);
+
+    // /api/stats/summary stays in exact parity with /api/buildings/stats
+    const summaryRes = await request(app).get('/api/stats/summary');
+    expect(summaryRes.status).toBe(200);
+    expect(summaryRes.body).toEqual(statsRes.body);
   });
 });
