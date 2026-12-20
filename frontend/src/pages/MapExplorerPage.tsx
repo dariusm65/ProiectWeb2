@@ -38,6 +38,7 @@ import {
 } from '../constants/riskCategories';
 import { useAuth } from '../context/AuthContext';
 import { formatRelativeTimeRo } from '../utils/formatters';
+import { spreadCoLocatedPoints } from '../utils/mapGeometry';
 
 type RiskFilter = 'all' | RiskCategory;
 
@@ -102,9 +103,13 @@ const FILTER_CHIPS: FilterChipConfig[] = [
 
 const BUCHAREST_CENTER: [number, number] = [26.1025, 44.4268];
 const BUCHAREST_DEFAULT_ZOOM = 12;
+const MAP_MAX_ZOOM = 18;
 const SELECTED_BUILDING_ZOOM = 16.5;
 const MAP_SOURCE_ID = 'buildings';
-const BASEMAP_SOURCE_ID = 'esri-basemap';
+const LIGHT_BASEMAP_SOURCE_ID = 'esri-light-basemap';
+const LIGHT_BASEMAP_LAYER_ID = 'esri-light-basemap-tiles';
+const DARK_BASEMAP_SOURCE_ID = 'esri-dark-basemap';
+const DARK_BASEMAP_LAYER_ID = 'esri-dark-basemap-tiles';
 const DARK_LABELS_SOURCE_ID = 'esri-dark-labels-src';
 const DARK_LABELS_LAYER_ID = 'esri-dark-labels';
 const CLUSTER_LAYER_ID = 'clusters';
@@ -128,25 +133,43 @@ function createBasemapStyle(isDark: boolean): maplibregl.StyleSpecification {
     version: 8,
     glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
     sources: {
-      [BASEMAP_SOURCE_ID]: {
+      [LIGHT_BASEMAP_SOURCE_ID]: {
         type: 'raster',
-        tiles: isDark ? ESRI_DARK_BASE_TILES : ESRI_LIGHT_TILES,
+        tiles: ESRI_LIGHT_TILES,
         tileSize: 256,
-        maxzoom: 19,
+        maxzoom: 18,
+        attribution: '© Esri, OpenStreetMap contributors'
+      },
+      [DARK_BASEMAP_SOURCE_ID]: {
+        type: 'raster',
+        tiles: ESRI_DARK_BASE_TILES,
+        tileSize: 256,
+        maxzoom: 16,
         attribution: '© Esri, OpenStreetMap contributors'
       },
       [DARK_LABELS_SOURCE_ID]: {
         type: 'raster',
         tiles: ESRI_DARK_LABELS_TILES,
         tileSize: 256,
-        maxzoom: 19
+        maxzoom: 16
       }
     },
     layers: [
       {
-        id: 'esri-basemap-tiles',
+        id: LIGHT_BASEMAP_LAYER_ID,
         type: 'raster',
-        source: BASEMAP_SOURCE_ID
+        source: LIGHT_BASEMAP_SOURCE_ID,
+        layout: {
+          visibility: isDark ? 'none' : 'visible'
+        }
+      },
+      {
+        id: DARK_BASEMAP_LAYER_ID,
+        type: 'raster',
+        source: DARK_BASEMAP_SOURCE_ID,
+        layout: {
+          visibility: isDark ? 'visible' : 'none'
+        }
       },
       {
         id: DARK_LABELS_LAYER_ID,
@@ -489,33 +512,33 @@ export function MapExplorerPage() {
     setSearchParams(next);
   };
 
-  const buildingsGeoJson = useMemo<GeoJSON.FeatureCollection<GeoJSON.Point>>(
-    () => ({
+  const buildingsGeoJson = useMemo<GeoJSON.FeatureCollection<GeoJSON.Point>>(() => {
+    const validMarkers = mapMarkers.filter(
+      (m): m is MapMarkerItem & { lat: number; lng: number } =>
+        typeof m.lat === 'number' &&
+        Number.isFinite(m.lat) &&
+        typeof m.lng === 'number' &&
+        Number.isFinite(m.lng)
+    );
+    const spread = spreadCoLocatedPoints(validMarkers);
+    return {
       type: 'FeatureCollection',
-      features: mapMarkers
-        .filter(
-          (m): m is MapMarkerItem & { lat: number; lng: number } =>
-            typeof m.lat === 'number' &&
-            Number.isFinite(m.lat) &&
-            typeof m.lng === 'number' &&
-            Number.isFinite(m.lng)
-        )
-        .map((m) => ({
-          type: 'Feature',
-          geometry: {
-            type: 'Point',
-            coordinates: [m.lng, m.lat]
-          },
-          properties: {
-            id: m.id,
-            riskCategory: normalizeRiskCategory(m.riskCategory),
-            normalizedAddress: m.normalizedAddress,
-            sector: m.sector
-          }
-        }))
-    }),
-    [mapMarkers]
-  );
+      features: spread.map(({ item: m, coordinates, coLocatedCount }) => ({
+        type: 'Feature',
+        geometry: {
+          type: 'Point',
+          coordinates
+        },
+        properties: {
+          id: m.id,
+          riskCategory: normalizeRiskCategory(m.riskCategory),
+          normalizedAddress: m.normalizedAddress,
+          sector: m.sector,
+          coLocatedCount
+        }
+      }))
+    };
+  }, [mapMarkers]);
 
   const buildingsGeoJsonRef = useRef(buildingsGeoJson);
   buildingsGeoJsonRef.current = buildingsGeoJson;
@@ -530,6 +553,7 @@ export function MapExplorerPage() {
       style: createBasemapStyle(isDark),
       center: BUCHAREST_CENTER,
       zoom: BUCHAREST_DEFAULT_ZOOM,
+      maxZoom: MAP_MAX_ZOOM,
       attributionControl: false
     });
     mapRef.current = map;
@@ -537,9 +561,11 @@ export function MapExplorerPage() {
     const themeObserver = new MutationObserver(() => {
       if (!mapLoadedRef.current) return;
       const darkNow = document.documentElement.dataset.theme === 'dark';
-      const source = map.getSource(BASEMAP_SOURCE_ID) as maplibregl.RasterTileSource | undefined;
-      if (source) {
-        source.setTiles(darkNow ? ESRI_DARK_BASE_TILES : ESRI_LIGHT_TILES);
+      if (map.getLayer(LIGHT_BASEMAP_LAYER_ID)) {
+        map.setLayoutProperty(LIGHT_BASEMAP_LAYER_ID, 'visibility', darkNow ? 'none' : 'visible');
+      }
+      if (map.getLayer(DARK_BASEMAP_LAYER_ID)) {
+        map.setLayoutProperty(DARK_BASEMAP_LAYER_ID, 'visibility', darkNow ? 'visible' : 'none');
       }
       if (map.getLayer(DARK_LABELS_LAYER_ID)) {
         map.setLayoutProperty(DARK_LABELS_LAYER_ID, 'visibility', darkNow ? 'visible' : 'none');
@@ -624,13 +650,28 @@ export function MapExplorerPage() {
           .getClusterExpansionZoom(clusterId)
           .then((zoom) => {
             if (mapRef.current !== map) return;
-            map.easeTo({ center: coords, zoom });
+            map.easeTo({ center: coords, zoom: Math.min(zoom, MAP_MAX_ZOOM) });
           })
           .catch(() => undefined);
       });
 
       map.on('click', UNCLUSTERED_LAYER_ID, (e) => {
-        const feature = e.features?.[0];
+        const rendered = map.queryRenderedFeatures(e.point, {
+          layers: [UNCLUSTERED_LAYER_ID]
+        });
+        const uniqueIds = new Set(
+          rendered
+            .map((f) => f.properties?.id)
+            .filter((id): id is string => typeof id === 'string')
+        );
+        if (uniqueIds.size > 1 && map.getZoom() < 17.5) {
+          map.easeTo({
+            center: [e.lngLat.lng, e.lngLat.lat],
+            zoom: MAP_MAX_ZOOM
+          });
+          return;
+        }
+        const feature = rendered[0] ?? e.features?.[0];
         const id = feature?.properties?.id;
         if (typeof id === 'string') {
           openDetailRef.current({ id });
@@ -700,7 +741,7 @@ export function MapExplorerPage() {
       lastFlyToKeyRef.current = flyKey;
       map.flyTo({
         center: [lng, lat],
-        zoom: SELECTED_BUILDING_ZOOM,
+        zoom: Math.min(SELECTED_BUILDING_ZOOM, MAP_MAX_ZOOM),
         essential: true
       });
     }

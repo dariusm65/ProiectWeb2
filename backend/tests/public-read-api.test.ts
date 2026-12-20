@@ -3,7 +3,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { runMigrations } from '../src/db/migrate.js';
-import { ingestSeismicEvent } from '../src/ingest/infp.js';
+import { ingestSeismicEvent, pollInfpOnce } from '../src/ingest/infp.js';
 import { createTestPool, makeTestConfig, resetMutableTables } from './helpers/db.js';
 
 describe('Public read API endpoints (C-008) & OpenAPI documentation', () => {
@@ -311,5 +311,54 @@ describe('Public read API endpoints (C-008) & OpenAPI documentation', () => {
     const summaryRes = await request(app).get('/api/stats/summary');
     expect(summaryRes.status).toBe(200);
     expect(summaryRes.body).toEqual(statsRes.body);
+  });
+
+  it('sorts newest-first INFP batches chronologically and returns full sequence from both mainshock and aftershock IDs', async () => {
+    // Newest-first FDSNWS payload (orderby=time): 2 aftershocks appear BEFORE their older mainshock
+    const newestFirstFdsn = [
+      '#EventID|Time|Latitude|Longitude|Depth/km|Author|Catalog|Contributor|ContributorID|MagType|Magnitude|MagAuthor|EventLocationName|EventType',
+      'batch-after-2|2026-12-10T14:30:00Z|45.81|26.71|118|NIEP||niep|batch-after-2|ML|3.9|niep|Vrancea|earthquake',
+      'batch-after-1|2026-12-10T13:00:00Z|45.80|26.70|119|NIEP||niep|batch-after-1|ML|4.1|niep|Vrancea|earthquake',
+      'batch-root-0|2026-12-10T12:00:00Z|45.78|26.68|120|NIEP||niep|batch-root-0|ML|5.1|niep|Vrancea|earthquake'
+    ].join('\n');
+
+    const pollRes = await pollInfpOnce(pool, config, {
+      fetchFn: (async () =>
+        new Response(newestFirstFdsn, {
+          status: 200,
+          headers: { 'Content-Type': 'text/plain' }
+        })) as typeof fetch
+    });
+    expect(pollRes.ok).toBe(true);
+    expect(pollRes.insertedCount).toBe(3);
+
+    const app = createApp({ pool, config });
+
+    // Querying by root event returns parentEvent = null and both aftershocks in chronological order
+    const rootRes = await request(app).get('/api/earthquakes/batch-root-0');
+    expect(rootRes.status).toBe(200);
+    expect(rootRes.body.parentEvent).toBeNull();
+    expect(rootRes.body.aftershocks.map((e: { eventId: string }) => e.eventId)).toEqual([
+      'batch-after-1',
+      'batch-after-2'
+    ]);
+
+    // Querying by a linked aftershock returns the root in parentEvent AND the full sibling aftershock list
+    const childRes = await request(app).get('/api/earthquakes/batch-after-1');
+    expect(childRes.status).toBe(200);
+    expect(childRes.body.event.eventId).toBe('batch-after-1');
+    expect(childRes.body.parentEvent.eventId).toBe('batch-root-0');
+    expect(childRes.body.aftershocks.map((e: { eventId: string }) => e.eventId)).toEqual([
+      'batch-after-1',
+      'batch-after-2'
+    ]);
+
+    // List endpoint exposes aftershockCount = 2 on the root event
+    const listRes = await request(app).get('/api/earthquakes');
+    expect(listRes.status).toBe(200);
+    const rootItem = (
+      listRes.body.items as Array<{ eventId: string; aftershockCount?: number }>
+    ).find((e) => e.eventId === 'batch-root-0');
+    expect(rootItem?.aftershockCount).toBe(2);
   });
 });

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatDaysAgoRo,
+  formatDecimalRo,
   formatElapsedPhraseRo,
   formatPercentRo,
-  formatRelativeTimeRo
+  formatRelativeTimeRo,
+  formatShortInfpId
 } from '../../frontend/src/utils/formatters.js';
 
 describe('Romanian relative time & percentage formatters', () => {
@@ -58,5 +60,15 @@ describe('Romanian relative time & percentage formatters', () => {
     expect(formatElapsedPhraseRo(new Date(now - 3 * 3_600_000), now)).toBe('acum 3 h');
     expect(formatElapsedPhraseRo(new Date(now - 48 * 3_600_000), now)).toBe('acum 2 zile');
     expect(formatElapsedPhraseRo(new Date('2026-10-13T20:10:16Z'), now)).toBe('acum 67 de zile');
+  });
+
+  it('formats Romanian decimals and compact INFP QuakeML IDs', () => {
+    expect(formatDecimalRo(246.3, 1)).toBe('246,3');
+    expect(formatDecimalRo(13.84, 1)).toBe('13,8');
+    expect(formatDecimalRo(1.0, 1)).toBe('1,0');
+    expect(
+      formatShortInfpId('quakeml:apiv2.infp.ro/event/atlas24/2026286/00000036')
+    ).toBe('2026286/00000036');
+    expect(formatShortInfpId('INFP-2026-1213')).toBe('INFP-2026-1213');
   });
 });

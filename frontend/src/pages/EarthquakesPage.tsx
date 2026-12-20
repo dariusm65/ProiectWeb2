@@ -13,9 +13,14 @@ import {
 } from '../api/client';
 import { AlertModal } from '../components/AlertModal';
 import { AlertPreferencesModal } from '../components/AlertPreferencesModal';
+import { EarthquakeEpicenterMap } from '../components/EarthquakeEpicenterMap';
 import { Header } from '../components/Header';
 import { useAuth } from '../context/AuthContext';
-import { formatElapsedPhraseRo } from '../utils/formatters';
+import {
+  formatDecimalRo,
+  formatElapsedPhraseRo,
+  formatShortInfpId
+} from '../utils/formatters';
 
 type FilterMode = 'all' | 'm4' | 'felt';
 type SectorChoice = 'Sector 1' | 'Sector 2' | 'Sector 3' | 'Sector 4' | 'Sector 5' | 'Sector 6';
@@ -33,14 +38,25 @@ const INTENSITY_LABELS: Array<{ value: number; label: string }> = [
   { value: 10, label: 'Devastator' }
 ];
 
-const SECTOR_MAP_POSITIONS: Record<string, { x: number; y: number }> = {
-  'Sector 1': { x: 195, y: 158 },
-  'Sector 2': { x: 230, y: 168 },
-  'Sector 3': { x: 235, y: 192 },
-  'Sector 4': { x: 214, y: 206 },
-  'Sector 5': { x: 185, y: 198 },
-  'Sector 6': { x: 172, y: 176 }
-};
+function haversineKmClient(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function formatOffsetFromRoot(rootIso: string, childIso: string): string {
+  const diffMs = Math.max(0, new Date(childIso).getTime() - new Date(rootIso).getTime());
+  const diffMins = Math.round(diffMs / 60_000);
+  if (diffMins < 60) {
+    return `+${diffMins} min`;
+  }
+  const diffHours = diffMs / 3_600_000;
+  return `+${diffHours.toFixed(1).replace('.', ',')} h`;
+}
 
 function formatDateRo(iso: string): string {
   try {
@@ -89,6 +105,20 @@ export function EarthquakesPage() {
 
   const eventsRef = useRef<EarthquakeItem[]>([]);
   eventsRef.current = events;
+  const detailColumnRef = useRef<HTMLDivElement | null>(null);
+
+  const selectEarthquake = useCallback(
+    (targetId: string, scrollOnMobile = false) => {
+      setSelectedId(targetId);
+      navigate(`/cutremure/${encodeURIComponent(targetId)}`);
+      if (scrollOnMobile && typeof window !== 'undefined' && window.innerWidth < 960) {
+        window.requestAnimationFrame(() => {
+          detailColumnRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
+    },
+    [navigate]
+  );
 
   useEffect(() => {
     if (routeEventId) {
@@ -220,9 +250,9 @@ export function EarthquakesPage() {
 
   useEffect(() => {
     if (activeEvent) {
-      document.title = `Cutremur ${activeEvent.magnitude.toFixed(1).replace('.', ',')} ${activeEvent.magnitudeType} (${activeEvent.region ?? 'România'}) — Seismo`;
+      document.title = `Cutremur ${formatDecimalRo(activeEvent.magnitude, 1)} ${activeEvent.magnitudeType} (${activeEvent.region ?? 'România'}) — Seismo`;
     } else {
-      document.title = 'Cutremure Vrancea și România — Seismo';
+      document.title = 'Cutremure în România — Seismo';
     }
   }, [activeEvent]);
 
@@ -230,6 +260,26 @@ export function EarthquakesPage() {
     () => feltData?.total ?? detail?.feltReportsCount ?? 0,
     [feltData, detail]
   );
+
+  const sequenceRoot = useMemo(() => {
+    if (!detail) return null;
+    return detail.parentEvent ?? detail.event;
+  }, [detail]);
+
+  const sequenceEvents = useMemo<EarthquakeItem[]>(() => {
+    if (!detail) return [];
+    const byId = new Map<string, EarthquakeItem>();
+    if (detail.parentEvent) {
+      byId.set(detail.parentEvent.id, detail.parentEvent);
+    }
+    byId.set(detail.event.id, detail.event);
+    for (const aftershock of detail.aftershocks) {
+      byId.set(aftershock.id, aftershock);
+    }
+    return Array.from(byId.values()).sort(
+      (a, b) => new Date(a.occurredAt).getTime() - new Date(b.occurredAt).getTime()
+    );
+  }, [detail]);
 
   return (
     <div className="page-shell">
@@ -242,21 +292,20 @@ export function EarthquakesPage() {
         <div className="eq-page-head">
           <div className="eq-page-head-row">
             <div>
-              <h1 className="eq-page-title">Cutremure Vrancea și România</h1>
+              <h1 className="eq-page-title">Cutremure în România</h1>
               <p className="eq-page-subtitle">
-                Monitorizare INFP în timp real, distanță față de București (44.4268, 26.1025) și
-                rapoarte „Am simțit”.
+                Monitorizare INFP în timp real, distanța față de București și rapoarte „Am simțit”.
               </p>
             </div>
             {feedStatus && feedStatus.lastPollAt && feedStatus.lastStatus ? (
               <div className="eq-feed-status" data-testid="infp-feed-status">
                 {feedStatus.lastStatus === 'ok' ? (
-                  <span className="eq-status-pill ok" role="status">
+                  <span className="eq-status-pill ok">
                     <span className="eq-status-dot ok" aria-hidden="true" />
                     Flux INFP activ · ultima verificare {formatElapsedPhraseRo(feedStatus.lastPollAt)}
                   </span>
                 ) : (
-                  <span className="eq-status-pill danger" role="status">
+                  <span className="eq-status-pill danger">
                     <span className="eq-status-dot danger" aria-hidden="true" />
                     Flux INFP cu erori recente · ultima încercare{' '}
                     {formatElapsedPhraseRo(feedStatus.lastPollAt)}
@@ -281,33 +330,35 @@ export function EarthquakesPage() {
         ) : null}
 
         <div className="eq-workspace">
-          <section className="eq-panel" aria-label="Listă evenimente seismice">
-            <h2 className="eq-panel-title">Evenimente recente (INFP)</h2>
-            <div className="eq-filter-row" role="group" aria-label="Filtre cutremure">
-              <button
-                type="button"
-                className="eq-chip"
-                aria-pressed={filterMode === 'all'}
-                onClick={() => setFilterMode('all')}
-              >
-                Toate
-              </button>
-              <button
-                type="button"
-                className="eq-chip"
-                aria-pressed={filterMode === 'm4'}
-                onClick={() => setFilterMode('m4')}
-              >
-                ≥ 4,0{'\u00A0'}ML
-              </button>
-              <button
-                type="button"
-                className="eq-chip"
-                aria-pressed={filterMode === 'felt'}
-                onClick={() => setFilterMode('felt')}
-              >
-                Resimțite
-              </button>
+          <section className="eq-panel eq-list-panel" aria-label="Listă evenimente seismice">
+            <div className="eq-list-header">
+              <h2 className="eq-panel-title">Evenimente recente (INFP)</h2>
+              <div className="eq-filter-row" role="group" aria-label="Filtre cutremure">
+                <button
+                  type="button"
+                  className="eq-chip"
+                  aria-pressed={filterMode === 'all'}
+                  onClick={() => setFilterMode('all')}
+                >
+                  Toate
+                </button>
+                <button
+                  type="button"
+                  className="eq-chip"
+                  aria-pressed={filterMode === 'm4'}
+                  onClick={() => setFilterMode('m4')}
+                >
+                  ≥ 4,0{'\u00A0'}ML
+                </button>
+                <button
+                  type="button"
+                  className="eq-chip"
+                  aria-pressed={filterMode === 'felt'}
+                  onClick={() => setFilterMode('felt')}
+                >
+                  Resimțite
+                </button>
+              </div>
             </div>
 
             {listLoading ? (
@@ -324,37 +375,43 @@ export function EarthquakesPage() {
               <div className="eq-list">
                 {events.map((ev) => {
                   const isCurrent = activeEvent?.id === ev.id || selectedId === ev.id;
+                  const count = ev.aftershockCount ?? 0;
                   return (
                     <button
                       key={ev.id}
                       type="button"
                       className="eq-card"
                       aria-current={isCurrent ? 'true' : 'false'}
-                      onClick={() => {
-                        setSelectedId(ev.id);
-                        navigate(`/cutremure/${encodeURIComponent(ev.id)}`);
-                      }}
+                      onClick={() => selectEarthquake(ev.id, true)}
                     >
                       <div className="eq-card-top">
                         <span className={magnitudeBadgeClass(ev.magnitude)}>
-                          {ev.magnitude.toFixed(1).replace('.', ',')}{'\u00A0'}{ev.magnitudeType}
+                          {formatDecimalRo(ev.magnitude, 1)}{'\u00A0'}{ev.magnitudeType}
                         </span>
-                        {ev.alertSentAt ? (
-                          <span className="eq-status-pill ok">
-                            Alertă trimisă
-                            {ev.aftershockCount ? ` · ${ev.aftershockCount} replici` : ''}
-                          </span>
-                        ) : ev.feltInBucharest ? (
-                          <span className="eq-status-pill warn">Resimțit în București</span>
-                        ) : (
-                          <span className="eq-status-pill">Sub prag</span>
-                        )}
+                        <span className="eq-card-badges">
+                          {count > 0 ? (
+                            <span className="eq-status-pill seq">
+                              {count} {count === 1 ? 'replică' : 'replici'}
+                            </span>
+                          ) : ev.parentEventId ? (
+                            <span className="eq-status-pill seq">Replică</span>
+                          ) : null}
+                          {ev.alertSentAt ? (
+                            <span className="eq-status-pill ok">Alertă ≥ 4,0{'\u00A0'}ML</span>
+                          ) : ev.feltInBucharest ? (
+                            <span className="eq-status-pill warn">Resimțit</span>
+                          ) : ev.magnitude >= 4.0 ? (
+                            <span className="eq-status-pill warn">Alertă ≥ 4,0{'\u00A0'}ML</span>
+                          ) : null}
+                        </span>
                       </div>
                       <div className="eq-region">{ev.region ?? 'România'}</div>
                       <div className="eq-meta tabular">
                         <span>{formatDateRo(ev.occurredAt)}</span>
-                        <span>Adâncime {ev.depthKm.toFixed(0)}{'\u00A0'}km</span>
-                        <span>{ev.distanceToBucharestKm.toFixed(1)}{'\u00A0'}km de București</span>
+                        <span aria-hidden="true">·</span>
+                        <span>Adânc. {formatDecimalRo(ev.depthKm, 1)}{'\u00A0'}km</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{formatDecimalRo(ev.distanceToBucharestKm, 1)}{'\u00A0'}km</span>
                       </div>
                     </button>
                   );
@@ -363,7 +420,7 @@ export function EarthquakesPage() {
             )}
           </section>
 
-          <div className="eq-detail-stack">
+          <div ref={detailColumnRef} className="eq-detail-stack">
             {detailLoading && !activeEvent ? (
               <div className="eq-panel" aria-live="polite" aria-busy="true">
                 <span className="sr-only">Se încarcă detaliile evenimentului...</span>
@@ -379,17 +436,27 @@ export function EarthquakesPage() {
                   <div className="eq-detail-header">
                     <div>
                       <h2 className="eq-detail-title">
-                        {activeEvent.magnitude.toFixed(1).replace('.', ',')}{'\u00A0'}
+                        {formatDecimalRo(activeEvent.magnitude, 1)}{'\u00A0'}
                         {activeEvent.magnitudeType} · {activeEvent.region ?? 'România'}
                       </h2>
                       <p className="eq-page-subtitle tabular">
-                        {formatDateRo(activeEvent.occurredAt)} · ID INFP: {activeEvent.eventId}
+                        {formatDateRo(activeEvent.occurredAt)} ·{' '}
+                        {formatDecimalRo(activeEvent.lat, 2)}°N, {formatDecimalRo(activeEvent.lng, 2)}°E
+                      </p>
+                      <p className="eq-ref-caption tabular" title={activeEvent.eventId}>
+                        Ref. INFP: {formatShortInfpId(activeEvent.eventId)}
                       </p>
                     </div>
-                    {activeEvent.feltInBucharest ? (
-                      <span className="eq-status-pill ok">Resimțit în București</span>
+                    {activeEvent.alertSentAt || activeEvent.magnitude >= 4.0 ? (
+                      <span className="eq-status-pill ok">
+                        Prag alertă atins (≥ 4,0{'\u00A0'}ML)
+                      </span>
+                    ) : activeEvent.feltInBucharest ? (
+                      <span className="eq-status-pill warn">Resimțit în București</span>
                     ) : (
-                      <span className="eq-status-pill">Monitorizat INFP</span>
+                      <span className="eq-status-pill">
+                        Sub pragul de alertă (4,0{'\u00A0'}ML)
+                      </span>
                     )}
                   </div>
 
@@ -397,20 +464,20 @@ export function EarthquakesPage() {
                     <div className="eq-metric-box">
                       <div className="eq-metric-label">Distanță București</div>
                       <div className="eq-metric-value">
-                        {activeEvent.distanceToBucharestKm.toFixed(1)}{'\u00A0'}km
+                        {formatDecimalRo(activeEvent.distanceToBucharestKm, 1)}{'\u00A0'}km
                       </div>
                     </div>
                     <div className="eq-metric-box">
                       <div className="eq-metric-label">Adâncime focală</div>
                       <div className="eq-metric-value">
-                        {activeEvent.depthKm.toFixed(1)}{'\u00A0'}km
+                        {formatDecimalRo(activeEvent.depthKm, 1)}{'\u00A0'}km
                       </div>
                     </div>
                     <div className="eq-metric-box">
                       <div className="eq-metric-label">Intensitate estimată</div>
                       <div className="eq-metric-value">
                         {activeEvent.estimatedIntensityBucharest !== null
-                          ? `${activeEvent.estimatedIntensityBucharest.toFixed(1).replace('.', ',')}\u00A0EMS`
+                          ? `${formatDecimalRo(activeEvent.estimatedIntensityBucharest, 1)}\u00A0EMS`
                           : '—'}
                       </div>
                     </div>
@@ -426,169 +493,82 @@ export function EarthquakesPage() {
 
                 <section className="eq-panel" aria-label="Hartă epicentru și intensitate resimțită">
                   <h3 className="eq-panel-title">
-                    Hartă epicentru și intensitate resimțită în București
+                    Hartă epicentru și distanță față de București
                   </h3>
-                  <div className="eq-map-box">
-                    <svg
-                      viewBox="0 0 720 260"
-                      style={{ width: '100%', height: '100%', display: 'block' }}
-                      role="img"
-                      aria-label={`Hartă epicentru ${activeEvent.magnitude.toFixed(1)} ${activeEvent.magnitudeType} și rapoarte Am simțit`}
-                    >
-                      <rect width="720" height="260" fill="var(--color-map-land, #f2efe8)" />
-                      <path
-                        d="M0 190 Q240 165 440 195 T720 175 L720 260 L0 260 Z"
-                        fill="var(--color-map-park, #e6eae0)"
-                        opacity="0.65"
-                      />
-                      <path
-                        d="M120 220 Q280 205 420 218 T610 195"
-                        fill="none"
-                        stroke="var(--color-map-water, #dce5ec)"
-                        strokeWidth="10"
-                        strokeLinecap="round"
-                      />
-                      <line
-                        x1="210"
-                        y1="182"
-                        x2="575"
-                        y2="68"
-                        stroke="var(--color-border-default)"
-                        strokeWidth="2"
-                        strokeDasharray="6 5"
-                      />
-                      <circle cx="575" cy="68" r="28" fill="var(--rs2)" fillOpacity="0.16" />
-                      <circle cx="575" cy="68" r="14" fill="var(--rs2)" fillOpacity="0.32" />
-                      <circle
-                        cx="575"
-                        cy="68"
-                        r="7"
-                        fill="var(--rs2)"
-                        stroke="#ffffff"
-                        strokeWidth="2"
-                      />
-                      <text
-                        x="475"
-                        y="42"
-                        fill="var(--color-text-primary)"
-                        fontSize="12"
-                        fontWeight="700"
-                      >
-                        Epicentru ({activeEvent.magnitude.toFixed(1).replace('.', ',')}{'\u00A0'}
-                        {activeEvent.magnitudeType})
-                      </text>
-                      <rect
-                        x="340"
-                        y="112"
-                        width="104"
-                        height="22"
-                        rx="11"
-                        fill="var(--color-bg-surface)"
-                        stroke="var(--color-border-default)"
-                      />
-                      <text
-                        x="392"
-                        y="127"
-                        textAnchor="middle"
-                        fill="var(--color-text-primary)"
-                        fontSize="11"
-                        fontWeight="600"
-                      >
-                        {activeEvent.distanceToBucharestKm.toFixed(1)}{'\u00A0'}km
-                      </text>
-                      <circle
-                        cx="210"
-                        cy="182"
-                        r="38"
-                        fill="var(--color-accent)"
-                        fillOpacity="0.14"
-                        stroke="var(--color-accent)"
-                        strokeWidth="1.5"
-                      />
-                      {(feltData?.reports ?? []).slice(0, 12).map((rep) => {
-                        const pos = (rep.sector && SECTOR_MAP_POSITIONS[rep.sector]) || {
-                          x: 210,
-                          y: 182
-                        };
-                        return (
-                          <g key={rep.id}>
-                            <circle
-                              cx={pos.x}
-                              cy={pos.y}
-                              r={10}
-                              fill={rep.intensity >= 6 ? 'var(--rs2)' : 'var(--color-btn-accent)'}
-                            />
-                            <text
-                              x={pos.x}
-                              y={pos.y + 4}
-                              textAnchor="middle"
-                              fill="var(--color-accent-on)"
-                              fontSize="10"
-                              fontWeight="700"
-                            >
-                              {rep.intensity}
-                            </text>
-                          </g>
-                        );
-                      })}
-                      <text
-                        x="210"
-                        y="238"
-                        textAnchor="middle"
-                        fill="var(--color-text-primary)"
-                        fontSize="12"
-                        fontWeight="700"
-                      >
-                        București (44.4268, 26.1025)
-                      </text>
-                    </svg>
-                  </div>
+                  <EarthquakeEpicenterMap
+                    activeEvent={activeEvent}
+                    sequenceEvents={sequenceEvents}
+                    feltReports={feltData?.reports ?? []}
+                    onSelectEvent={(id) => selectEarthquake(id, false)}
+                  />
                 </section>
 
                 <section className="eq-panel" aria-label="Secvența de replici">
                   <h3 className="eq-panel-title">
                     Secvența de replici (fereastră 6h / rază 50{'\u00A0'}km)
                   </h3>
-                  {detail?.parentEvent ? (
-                    <p className="eq-page-subtitle">
-                      Replică a evenimentului principal{' '}
-                      <button
-                        type="button"
-                        className="btn-link"
-                        onClick={() => {
-                          setSelectedId(detail.parentEvent!.id);
-                          navigate(`/cutremure/${encodeURIComponent(detail.parentEvent!.id)}`);
-                        }}
-                      >
-                        {detail.parentEvent.magnitude.toFixed(1)}{'\u00A0'}
-                        {detail.parentEvent.magnitudeType} ({formatDateRo(detail.parentEvent.occurredAt)})
-                      </button>
-                    </p>
-                  ) : null}
-
-                  {detail && detail.aftershocks.length > 0 ? (
-                    <ul className="eq-aftershock-list tabular">
-                      {detail.aftershocks.map((aftershock) => (
-                        <li key={aftershock.id} className="eq-aftershock-item">
-                          <span>
-                            <strong>
-                              {aftershock.magnitude.toFixed(1).replace('.', ',')}{'\u00A0'}
-                              {aftershock.magnitudeType}
-                            </strong>{' '}
-                            · {formatDateRo(aftershock.occurredAt)} · Adâncime{' '}
-                            {aftershock.depthKm.toFixed(0)}{'\u00A0'}km
-                          </span>
-                          {aftershock.alertSentAt ? (
-                            <span className="eq-status-pill danger">Escaladare alertă</span>
-                          ) : (
-                            <span className="eq-status-pill warn">Alertă suprimată</span>
-                          )}
-                        </li>
-                      ))}
+                  {sequenceEvents.length > 1 && sequenceRoot ? (
+                    <ul className="eq-aftershock-list tabular" data-testid="eq-sequence-timeline">
+                      {sequenceEvents.map((seqEv) => {
+                        const isRoot = seqEv.id === sequenceRoot.id;
+                        const isSelected = seqEv.id === activeEvent.id;
+                        const distFromRoot = isRoot
+                          ? 0
+                          : haversineKmClient(
+                              sequenceRoot.lat,
+                              sequenceRoot.lng,
+                              seqEv.lat,
+                              seqEv.lng
+                            );
+                        return (
+                          <li key={seqEv.id}>
+                            <button
+                              type="button"
+                              className="eq-aftershock-btn"
+                              aria-current={isSelected ? 'true' : 'false'}
+                              onClick={() => selectEarthquake(seqEv.id, false)}
+                            >
+                              <span className="eq-aftershock-main">
+                                <span className={magnitudeBadgeClass(seqEv.magnitude)}>
+                                  {seqEv.magnitude.toFixed(1).replace('.', ',')}{'\u00A0'}
+                                  {seqEv.magnitudeType}
+                                </span>
+                                <span className="eq-aftershock-offset">
+                                  {isRoot
+                                    ? 'Șoc principal'
+                                    : formatOffsetFromRoot(
+                                        sequenceRoot.occurredAt,
+                                        seqEv.occurredAt
+                                      )}
+                                </span>
+                                <span className="eq-aftershock-meta">
+                                  {isRoot
+                                    ? seqEv.region ?? 'România'
+                                    : `${formatDecimalRo(distFromRoot, 1)} km`}
+                                  {' · '}adânc. {formatDecimalRo(seqEv.depthKm, 1)}{'\u00A0'}km
+                                  {' · '}
+                                  {formatDateRo(seqEv.occurredAt)}
+                                </span>
+                              </span>
+                              {isRoot ? (
+                                seqEv.alertSentAt ? (
+                                  <span className="eq-status-pill ok">Alertă trimisă</span>
+                                ) : (
+                                  <span className="eq-status-pill">Eveniment inițial</span>
+                                )
+                              ) : seqEv.alertSentAt ? (
+                                <span className="eq-status-pill danger">Escaladare alertă</span>
+                              ) : (
+                                <span className="eq-status-pill warn">Alertă suprimată</span>
+                              )}
+                            </button>
+                          </li>
+                        );
+                      })}
                     </ul>
                   ) : (
                     <p className="eq-page-subtitle">
-                      Nicio replică înregistrată în fereastra de 6 ore.
+                      Nicio replică înregistrată în fereastra de 6 ore (rază 50{'\u00A0'}km).
                     </p>
                   )}
                 </section>

@@ -7,6 +7,25 @@ const RO_PERCENT_DEC = new Intl.NumberFormat('ro-RO', {
   maximumFractionDigits: 1
 });
 
+export function formatDecimalRo(value: number, fractionDigits = 1): string {
+  return new Intl.NumberFormat('ro-RO', {
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits
+  }).format(value);
+}
+
+export function formatShortInfpId(eventId: string): string {
+  const trimmed = eventId.trim();
+  if (!trimmed.toLowerCase().startsWith('quakeml:')) {
+    return trimmed;
+  }
+  const parts = trimmed.split('/').filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[parts.length - 2]}/${parts[parts.length - 1]}`;
+  }
+  return parts[parts.length - 1] ?? trimmed;
+}
+
 export function formatPercentRo(part: number, total: number): string {
   if (total <= 0) return '0%';
   const pct = (part / total) * 100;

@@ -525,7 +525,7 @@ export async function pollInfpOnce(
     }
     const bodyText = await response.text();
     const events = parseInfpFeed(bodyText).sort(
-      (a, b) => a.occurredAt.getTime() - b.occurredAt.getTime()
+      (a, b) => a.occurredAt.getTime() - b.occurredAt.getTime() || a.eventId.localeCompare(b.eventId)
     );
     let ingestedCount = 0;
     let insertedCount = 0;

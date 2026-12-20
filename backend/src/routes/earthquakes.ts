@@ -271,6 +271,8 @@ export function createEarthquakesRouter(pool: pg.Pool, config: AppConfig): Route
         return;
       }
 
+      const rootId = row.parent_event_id ?? row.id;
+
       const [aftershocksRes, parentRes, feltCountRes] = await Promise.all([
         pool.query<SeismicEventRow>(
           `SELECT id, event_id, occurred_at, magnitude, magnitude_type, depth_km,
@@ -280,7 +282,7 @@ export function createEarthquakesRouter(pool: pg.Pool, config: AppConfig): Route
            FROM seismic_events
            WHERE parent_event_id = $1
            ORDER BY occurred_at ASC`,
-          [row.id]
+          [rootId]
         ),
         row.parent_event_id
           ? pool.query<SeismicEventRow>(

@@ -40,7 +40,7 @@ test.describe('Slice 2: Vrancea earthquakes, Am simțit reporting, and persisten
   }) => {
     await page.goto('/cutremure');
     await expect(
-      page.getByRole('heading', { level: 1, name: 'Cutremure Vrancea și România' })
+      page.getByRole('heading', { level: 1, name: 'Cutremure în România' })
     ).toBeVisible();
 
     await expect(
