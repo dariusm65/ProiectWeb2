@@ -3,14 +3,9 @@ import { Link } from 'react-router-dom';
 import { ApiError, fetchBuildingStats, type BuildingStatsResponse } from '../api/client';
 import { Header } from '../components/Header';
 import { LEGEND_CATEGORY_KEYS, RISK_CATEGORY_CONFIG } from '../constants/riskCategories';
+import { formatPercentRo } from '../utils/formatters';
 
 type LoadState = 'loading' | 'ready' | 'error';
-
-function formatPercent(part: number, total: number): string {
-  if (total <= 0) return '0%';
-  const pct = (part / total) * 100;
-  return `${pct >= 10 || pct === 0 ? pct.toFixed(0) : pct.toFixed(1)}%`;
-}
 
 function formatUpdatedDate(iso: string | null): string | null {
   if (!iso) return null;
@@ -293,7 +288,7 @@ export function StatsSafetyPage() {
                     {consolidatedCount.toLocaleString('ro-RO')}
                   </strong>
                   <span className="stats-kpi-sub">
-                    {formatPercent(consolidatedCount, totalBuildings)} din imobilele expertizate
+                    {formatPercentRo(consolidatedCount, totalBuildings)} din imobilele expertizate
                   </span>
                 </div>
 
@@ -387,7 +382,7 @@ export function StatsSafetyPage() {
                         <span className="num">
                           {row.count.toLocaleString('ro-RO')}{' '}
                           <span className="risk-pct">
-                            ({formatPercent(row.count, totalBuildings)})
+                            ({formatPercentRo(row.count, totalBuildings)})
                           </span>
                         </span>
                       </div>

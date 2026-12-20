@@ -37,6 +37,7 @@ import {
   type CanonicalRiskKey
 } from '../constants/riskCategories';
 import { useAuth } from '../context/AuthContext';
+import { formatRelativeTimeRo } from '../utils/formatters';
 
 type RiskFilter = 'all' | RiskCategory;
 
@@ -267,15 +268,8 @@ function formatHistoryText(building: BuildingItem): string {
 function formatLatestQuake(quake: EarthquakeItem): string {
   const mag = quake.magnitude.toFixed(1).replace('.', ',');
   const region = quake.region ?? 'Vrancea';
-  const elapsedMs = Math.max(0, Date.now() - new Date(quake.occurredAt).getTime());
-  const elapsedHours = Math.floor(elapsedMs / 3_600_000);
-  const elapsedMins = Math.max(1, Math.floor(elapsedMs / 60_000));
-  const ago = elapsedHours >= 1 ? `acum ${elapsedHours} h` : `acum ${elapsedMins} min`;
-  const timeStr = new Date(quake.occurredAt).toLocaleTimeString('ro-RO', {
-    hour: '2-digit',
-    minute: '2-digit'
-  });
-  return `Ultimul cutremur ${region}: ${mag} ${quake.magnitudeType} · ${Math.round(quake.distanceToBucharestKm)} km · ${ago} (${timeStr})`;
+  const elapsed = formatRelativeTimeRo(quake.occurredAt);
+  return `Ultimul cutremur ${region}: ${mag} ${quake.magnitudeType} · ${Math.round(quake.distanceToBucharestKm)} km · ${elapsed}`;
 }
 
 export function MapExplorerPage() {

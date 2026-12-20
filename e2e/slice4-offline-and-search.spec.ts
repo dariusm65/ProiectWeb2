@@ -325,5 +325,9 @@ test.describe('Slice 4: Offline PWA safety guide (DOD-05) and 5-address search (
     if (!stats.hasConsolidationYears) {
       await expect(page.getByTestId('stats-consolidation-note')).toBeVisible();
     }
+
+    // All decimal percentages on /ghid use Romanian comma separator (no dot decimals like 4.2%)
+    const statsText = await page.locator('.hero-zone, .data-zone').allInnerTexts();
+    expect(statsText.join(' ')).not.toMatch(/\d+\.\d+%/);
   });
 });
