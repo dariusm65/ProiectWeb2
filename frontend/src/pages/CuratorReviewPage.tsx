@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ApiError,
+  fetchBuildingDetail,
   fetchReviewQueue,
   patchBuildingGeocode,
   type ReviewQueueItem,
@@ -12,7 +13,19 @@ import { Header } from '../components/Header';
 import { RISK_CATEGORY_CONFIG, type CanonicalRiskKey } from '../constants/riskCategories';
 import { useAuth } from '../context/AuthContext';
 
-type QueueFilter = 'all' | 'geocode' | 'duplicate';
+type QueueFilter = 'all' | 'geocode' | 'duplicate' | 'reviewed';
+
+const PAGE_LIMIT = 25;
+
+function formatReviewedAt(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat('ro-RO', {
+    dateStyle: 'medium',
+    timeStyle: 'short'
+  }).format(date);
+}
 
 function getCuratorRiskBadge(raw: string): { label: string; color: string; textColor: string } {
   if (raw === 'urgency') {
@@ -36,10 +49,15 @@ export function CuratorReviewPage() {
   const isAuthorized = Boolean(user && (user.role === 'curator' || user.role === 'admin'));
 
   const [filter, setFilter] = useState<QueueFilter>('all');
+  const [page, setPage] = useState<number>(1);
   const [queueData, setQueueData] = useState<ReviewQueueResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [externalItem, setExternalItem] = useState<ReviewQueueItem | null>(null);
+  const [loadingSiblingId, setLoadingSiblingId] = useState<string | null>(null);
+
+  const queueListRef = useRef<HTMLDivElement | null>(null);
 
   const [latInput, setLatInput] = useState<string>('');
   const [lngInput, setLngInput] = useState<string>('');
@@ -51,12 +69,20 @@ export function CuratorReviewPage() {
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const loadQueue = useCallback(
-    async (activeFilter: QueueFilter, signal?: AbortSignal) => {
+    async (activeFilter: QueueFilter, activePage: number, signal?: AbortSignal) => {
       if (!isAuthorized) return;
       setLoading(true);
       setLoadError(null);
       try {
-        const data = await fetchReviewQueue({ filter: activeFilter, page: 1, limit: 25 }, signal);
+        const data = await fetchReviewQueue(
+          { filter: activeFilter, page: activePage, limit: PAGE_LIMIT },
+          signal
+        );
+        if (data.items.length === 0 && activePage > 1 && data.total > 0) {
+          const clampedPage = Math.max(1, Math.ceil(data.total / PAGE_LIMIT));
+          setPage(clampedPage);
+          return;
+        }
         setQueueData(data);
         setSelectedId((prev) => {
           if (prev && data.items.some((item) => item.id === prev)) {
@@ -76,12 +102,79 @@ export function CuratorReviewPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    void loadQueue(filter, controller.signal);
+    void loadQueue(filter, page, controller.signal);
     return () => controller.abort();
-  }, [filter, loadQueue]);
+  }, [filter, page, loadQueue]);
 
+  const handleFilterChange = (nextFilter: QueueFilter) => {
+    setFilter(nextFilter);
+    setPage(1);
+    setExternalItem(null);
+    setSaveMessage(null);
+    if (queueListRef.current) {
+      queueListRef.current.scrollTop = 0;
+    }
+  };
+
+  const handlePageChange = (nextPage: number) => {
+    setPage(nextPage);
+    setExternalItem(null);
+    setSaveMessage(null);
+    if (queueListRef.current) {
+      queueListRef.current.scrollTop = 0;
+    }
+  };
+
+  const handleSelectDuplicateSibling = async (siblingId: string) => {
+    setSaveMessage(null);
+    setSaveError(null);
+    const inCurrentPage = queueData?.items.find((item) => item.id === siblingId);
+    if (inCurrentPage) {
+      setExternalItem(null);
+      setSelectedId(inCurrentPage.id);
+      const cardEl = queueListRef.current?.querySelector<HTMLElement>(
+        `[data-building-id="${siblingId}"]`
+      );
+      cardEl?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      return;
+    }
+
+    setLoadingSiblingId(siblingId);
+    try {
+      const detail = await fetchBuildingDetail(siblingId);
+      if (!detail) {
+        setSaveError('Nu s-a putut încărca clădirea selectată din grupul de dubluri.');
+        return;
+      }
+      const loadedItem: ReviewQueueItem = {
+        ...detail.building,
+        duplicateGroup: detail.duplicateGroup.map((d) => {
+          const known = queueData?.items.find((q) => q.id === d.id);
+          return {
+            id: d.id,
+            externalKey: d.externalKey,
+            normalizedAddress: d.normalizedAddress,
+            geocodeStatus: known?.geocodeStatus ?? '',
+            geocodeConfidence: known?.geocodeConfidence ?? null
+          };
+        })
+      };
+      setExternalItem(loadedItem);
+      setSelectedId(loadedItem.id);
+    } catch {
+      setSaveError('Nu s-a putut încărca clădirea selectată din grupul de dubluri.');
+    } finally {
+      setLoadingSiblingId(null);
+    }
+  };
+
+  const totalPages = Math.max(1, Math.ceil((queueData?.total ?? 0) / PAGE_LIMIT));
+
+  const queueMatch = queueData?.items.find((i) => i.id === selectedId);
   const activeItem: ReviewQueueItem | undefined =
-    queueData?.items.find((i) => i.id === selectedId) ?? queueData?.items[0];
+    queueMatch ??
+    (externalItem && externalItem.id === selectedId ? externalItem : undefined) ??
+    queueData?.items[0];
 
   const needsGeocodeReview = activeItem
     ? activeItem.geocodeStatus === 'pending' ||
@@ -140,7 +233,8 @@ export function CuratorReviewPage() {
       setSaveMessage(
         `Decizia pentru ${activeItem.externalKey} a fost salvată.`
       );
-      await loadQueue(filter);
+      setExternalItem(null);
+      await loadQueue(filter, page);
     } catch (err) {
       setSaveError(
         err instanceof ApiError
@@ -202,7 +296,7 @@ export function CuratorReviewPage() {
                 role="tab"
                 aria-selected={filter === 'all'}
                 className="curator-tab-btn"
-                onClick={() => setFilter('all')}
+                onClick={() => handleFilterChange('all')}
               >
                 Toate ({queueData?.summary.totalPending ?? 0})
               </button>
@@ -211,7 +305,7 @@ export function CuratorReviewPage() {
                 role="tab"
                 aria-selected={filter === 'geocode'}
                 className="curator-tab-btn"
-                onClick={() => setFilter('geocode')}
+                onClick={() => handleFilterChange('geocode')}
               >
                 Geocodare ({queueData?.summary.geocodePending ?? 0})
               </button>
@@ -220,9 +314,18 @@ export function CuratorReviewPage() {
                 role="tab"
                 aria-selected={filter === 'duplicate'}
                 className="curator-tab-btn"
-                onClick={() => setFilter('duplicate')}
+                onClick={() => handleFilterChange('duplicate')}
               >
                 Candidați duplicat ({queueData?.summary.duplicateCandidates ?? 0})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={filter === 'reviewed'}
+                className="curator-tab-btn"
+                onClick={() => handleFilterChange('reviewed')}
+              >
+                Verificate ({queueData?.summary.reviewed ?? 0})
               </button>
             </div>
 
@@ -235,7 +338,7 @@ export function CuratorReviewPage() {
             {loadError ? (
               <div className="curator-banner danger" role="alert">
                 <span>{loadError}</span>
-                <button type="button" className="btn" onClick={() => void loadQueue(filter)}>
+                <button type="button" className="btn" onClick={() => void loadQueue(filter, page)}>
                   Reîncearcă
                 </button>
               </div>
@@ -250,23 +353,27 @@ export function CuratorReviewPage() {
             ) : queueData && queueData.items.length === 0 ? (
               <section className="curator-panel">
                 <p className="card-meta" style={{ margin: 0 }}>
-                  Toate clădirile evaluate și posibilele dubluri au fost verificate pentru acest filtru.
+                  {filter === 'reviewed'
+                    ? 'Nu există încă clădiri verificate manual de curatori.'
+                    : 'Toate clădirile evaluate și posibilele dubluri au fost verificate pentru acest filtru.'}
                 </p>
               </section>
             ) : activeItem ? (
               <div className="curator-grid">
-                <section className="curator-panel" aria-label="Lista clădirilor din coadă">
-                  <div className="curator-queue-list">
+                <section className="curator-panel curator-queue-panel" aria-label="Lista clădirilor din coadă">
+                  <div className="curator-queue-list" ref={queueListRef}>
                     {queueData?.items.map((item) => (
                       <button
                         key={item.id}
                         type="button"
+                        data-building-id={item.id}
                         className={
                           item.id === activeItem.id
                             ? 'curator-queue-item selected'
                             : 'curator-queue-item'
                         }
                         onClick={() => {
+                          setExternalItem(null);
                           setSelectedId(item.id);
                           setSaveMessage(null);
                         }}
@@ -287,7 +394,11 @@ export function CuratorReviewPage() {
                         </div>
                         <div className="curator-queue-meta">
                           <span>{item.sector}</span>
-                          {item.geocodeConfidence !== null ? (
+                          {item.geocodeStatus === 'confirmed' ? (
+                            <span className="curator-pill ok">Confirmată</span>
+                          ) : item.geocodeStatus === 'rejected' ? (
+                            <span className="curator-pill danger">Respinsă</span>
+                          ) : item.geocodeConfidence !== null ? (
                             <span className="curator-pill warn num">
                               Încredere {item.geocodeConfidence.toFixed(2).replace('.', ',')}
                             </span>
@@ -296,11 +407,37 @@ export function CuratorReviewPage() {
                           )}
                           {item.duplicateStatus === 'candidate' ? (
                             <span className="curator-pill warn">Posibil duplicat</span>
+                          ) : item.duplicateStatus === 'confirmed_distinct' ? (
+                            <span className="curator-pill ok">Distincte</span>
                           ) : null}
                         </div>
                       </button>
                     ))}
                   </div>
+
+                  {totalPages > 1 ? (
+                    <nav className="curator-pagination" aria-label="Paginare coadă verificare">
+                      <button
+                        type="button"
+                        className="btn curator-page-btn"
+                        disabled={loading || page <= 1}
+                        onClick={() => handlePageChange(page - 1)}
+                      >
+                        Înapoi
+                      </button>
+                      <span className="curator-page-info num">
+                        Pagina {page} din {totalPages}
+                      </span>
+                      <button
+                        type="button"
+                        className="btn curator-page-btn"
+                        disabled={loading || page >= totalPages}
+                        onClick={() => handlePageChange(page + 1)}
+                      >
+                        Înainte
+                      </button>
+                    </nav>
+                  ) : null}
                 </section>
 
                 <section className="curator-panel curator-detail-panel" aria-label="Detaliu verificare clădire">
@@ -312,12 +449,46 @@ export function CuratorReviewPage() {
                         {activeItem.sector}
                       </p>
                     </div>
-                    <span className="curator-pill warn num">
-                      {activeItem.geocodeConfidence !== null
-                        ? `Încredere geocodare: ${activeItem.geocodeConfidence.toFixed(2).replace('.', ',')}`
-                        : 'Fără coordonate'}
+                    <span
+                      className={
+                        activeItem.geocodeStatus === 'confirmed'
+                          ? 'curator-pill ok num'
+                          : activeItem.geocodeStatus === 'rejected'
+                            ? 'curator-pill danger'
+                            : 'curator-pill warn num'
+                      }
+                    >
+                      {activeItem.geocodeStatus === 'confirmed'
+                        ? 'Poziție confirmată'
+                        : activeItem.geocodeStatus === 'rejected'
+                          ? 'Poziție respinsă'
+                          : activeItem.geocodeConfidence !== null
+                            ? `Încredere geocodare: ${activeItem.geocodeConfidence.toFixed(2).replace('.', ',')}`
+                            : 'Fără coordonate'}
                     </span>
                   </div>
+
+                  {filter === 'reviewed' || activeItem.reviewedAt || activeItem.manualOverride ? (
+                    <div
+                      className="curator-reviewed-box"
+                      role="status"
+                      aria-label="Decizie salvată de curator"
+                    >
+                      <div className="curator-reviewed-header">
+                        <span className="curator-reviewed-title">Verificată de curator</span>
+                        {formatReviewedAt(activeItem.reviewedAt) ? (
+                          <span className="curator-reviewed-time num">
+                            Verificată la {formatReviewedAt(activeItem.reviewedAt)}
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="curator-reviewed-note">
+                        {activeItem.reviewNotes
+                          ? activeItem.reviewNotes
+                          : 'Fără note suplimentare salvate. Poți actualiza decizia sau notele mai jos.'}
+                      </p>
+                    </div>
+                  ) : null}
 
                   {needsGeocodeReview || hasDuplicateCandidate ? (
                     <div
@@ -366,16 +537,24 @@ export function CuratorReviewPage() {
                         Posibile dubluri în lista AMCCRS (se păstrează ambele intrări)
                       </span>
                       {activeItem.duplicateGroup.map((sib) => (
-                        <div key={sib.id} className="curator-cluster-row">
+                        <button
+                          key={sib.id}
+                          type="button"
+                          className="curator-cluster-row curator-cluster-btn"
+                          disabled={loadingSiblingId === sib.id}
+                          onClick={() => void handleSelectDuplicateSibling(sib.id)}
+                        >
                           <span>
                             <strong>{sib.externalKey}</strong> · {sib.normalizedAddress}
                           </span>
                           <span className="card-meta num">
-                            {sib.geocodeConfidence !== null
-                              ? sib.geocodeConfidence.toFixed(2).replace('.', ',')
-                              : sib.geocodeStatus}
+                            {loadingSiblingId === sib.id
+                              ? 'Se încarcă…'
+                              : sib.geocodeConfidence !== null
+                                ? sib.geocodeConfidence.toFixed(2).replace('.', ',')
+                                : sib.geocodeStatus || 'Deschide →'}
                           </span>
-                        </div>
+                        </button>
                       ))}
                     </div>
                   ) : null}

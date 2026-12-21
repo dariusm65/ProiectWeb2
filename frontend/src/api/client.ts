@@ -47,6 +47,7 @@ export interface BuildingItem extends MapMarkerItem {
   duplicateGroupKey?: string | null;
   duplicateStatus?: 'none' | 'candidate' | 'confirmed_distinct';
   reviewNotes?: string | null;
+  reviewedAt?: string | null;
 }
 
 export interface BuildingPhotoItem {
@@ -88,6 +89,7 @@ export interface ReviewQueueResponse {
     geocodePending: number;
     duplicateCandidates: number;
     totalPending: number;
+    reviewed: number;
   };
   items: ReviewQueueItem[];
 }
@@ -887,7 +889,11 @@ export function saveAlertPreferences(prefs: AlertPreferences): void {
 }
 
 export async function fetchReviewQueue(
-  params: { filter?: 'all' | 'geocode' | 'duplicate'; page?: number; limit?: number } = {},
+  params: {
+    filter?: 'all' | 'geocode' | 'duplicate' | 'reviewed';
+    page?: number;
+    limit?: number;
+  } = {},
   signal?: AbortSignal
 ): Promise<ReviewQueueResponse> {
   const qs = new URLSearchParams();

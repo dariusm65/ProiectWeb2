@@ -32,7 +32,7 @@ const listBuildingsQuerySchema = z
   });
 
 const reviewQueueQuerySchema = z.object({
-  filter: z.enum(['all', 'geocode', 'duplicate']).default('all'),
+  filter: z.enum(['all', 'geocode', 'duplicate', 'reviewed']).default('all'),
   page: z.coerce.number().int().min(1).max(100_000).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(25)
 });
@@ -145,6 +145,7 @@ interface BuildingRow {
   duplicate_group_key: string | null;
   duplicate_status: string;
   review_notes: string | null;
+  reviewed_at: Date | null;
   updated_at: Date;
 }
 
@@ -156,7 +157,7 @@ const BUILDING_COLUMNS = `
   risk_category, seismic_risk_class, consolidation_status,
   previous_classifications, notes, lat, lng, geocode_confidence,
   geocode_status, manual_override, duplicate_group_key, duplicate_status,
-  review_notes, updated_at
+  review_notes, reviewed_at, updated_at
 `;
 
 const MAP_MARKER_COLUMNS = `
@@ -225,6 +226,7 @@ function mapBuildingRow(row: BuildingRow) {
     duplicateGroupKey: row.duplicate_group_key,
     duplicateStatus: row.duplicate_status,
     reviewNotes: row.review_notes,
+    reviewedAt: row.reviewed_at ? row.reviewed_at.toISOString() : null,
     updatedAt: row.updated_at.toISOString()
   };
 }
@@ -352,16 +354,19 @@ export function createBuildingsRouter(pool: pg.Pool, config: AppConfig): Router 
         const threshold = config.geocodeConfidenceThreshold;
         const geocodeCond = `(geocode_status IN ('pending', 'rejected') OR (geocode_status = 'auto_matched' AND (lat IS NULL OR lng IS NULL OR geocode_confidence IS NULL OR geocode_confidence < $1)))`;
         const dupCond = `duplicate_status = 'candidate'`;
+        const reviewedCond = `(reviewed_at IS NOT NULL OR manual_override = TRUE OR geocode_status IN ('confirmed', 'rejected') OR duplicate_status = 'confirmed_distinct')`;
 
         const summaryRes = await pool.query<{
           geocode_pending: string;
           duplicate_candidates: string;
           total_pending: string;
+          reviewed: string;
         }>(
           `SELECT
              COUNT(*) FILTER (WHERE ${geocodeCond}) AS geocode_pending,
              COUNT(*) FILTER (WHERE ${dupCond}) AS duplicate_candidates,
-             COUNT(*) FILTER (WHERE ${geocodeCond} OR ${dupCond}) AS total_pending
+             COUNT(*) FILTER (WHERE ${geocodeCond} OR ${dupCond}) AS total_pending,
+             COUNT(*) FILTER (WHERE ${reviewedCond}) AS reviewed
            FROM buildings`,
           [threshold]
         );
@@ -369,16 +374,24 @@ export function createBuildingsRouter(pool: pg.Pool, config: AppConfig): Router 
         const summary = {
           geocodePending: Number(summaryRes.rows[0]?.geocode_pending ?? 0),
           duplicateCandidates: Number(summaryRes.rows[0]?.duplicate_candidates ?? 0),
-          totalPending: Number(summaryRes.rows[0]?.total_pending ?? 0)
+          totalPending: Number(summaryRes.rows[0]?.total_pending ?? 0),
+          reviewed: Number(summaryRes.rows[0]?.reviewed ?? 0)
         };
 
-        const filterParams: unknown[] = filter === 'duplicate' ? [] : [threshold];
+        const filterParams: unknown[] =
+          filter === 'duplicate' || filter === 'reviewed' ? [] : [threshold];
         const filterWhere =
           filter === 'geocode'
             ? geocodeCond
             : filter === 'duplicate'
               ? dupCond
-              : `(${geocodeCond} OR ${dupCond})`;
+              : filter === 'reviewed'
+                ? reviewedCond
+                : `(${geocodeCond} OR ${dupCond})`;
+        const orderBy =
+          filter === 'reviewed'
+            ? 'ORDER BY reviewed_at DESC NULLS LAST, updated_at DESC, external_key ASC'
+            : "ORDER BY (duplicate_status = 'candidate') DESC, geocode_confidence ASC NULLS FIRST, external_key ASC";
 
         const countRes = await pool.query<{ total: string }>(
           `SELECT COUNT(*) AS total FROM buildings WHERE ${filterWhere}`,
@@ -394,7 +407,7 @@ export function createBuildingsRouter(pool: pg.Pool, config: AppConfig): Router 
           `SELECT ${BUILDING_COLUMNS}
            FROM buildings
            WHERE ${filterWhere}
-           ORDER BY (duplicate_status = 'candidate') DESC, geocode_confidence ASC NULLS FIRST, external_key ASC
+           ${orderBy}
            LIMIT $${limitIdx} OFFSET $${offsetIdx}`,
           rowsParams
         );

@@ -407,7 +407,8 @@ describe('Curator review queue, geocode confirmation, and building photo uploads
     expect(allRes.body.summary).toEqual({
       geocodePending: 2,
       duplicateCandidates: 3,
-      totalPending: 4
+      totalPending: 4,
+      reviewed: 2
     });
     expect(
       (allRes.body.items as Array<{ id: string }>).map((item) => item.id).sort()
@@ -433,5 +434,51 @@ describe('Curator review queue, geocode confirmation, and building photo uploads
       duplicateRes.body.items as Array<{ id: string; duplicateGroup: Array<{ id: string }> }>
     ).find((item) => item.id === dupAId);
     expect(dupAItem?.duplicateGroup.map((s) => s.id)).toEqual([dupBId]);
+  });
+
+  it('returns manually reviewed buildings in filter=reviewed with notes, reviewedAt, and summary.reviewed', async () => {
+    const buildingId = await insertSampleBuilding(pool, {
+      externalKey: 'amccrs-2026-rq-reviewed',
+      geocodeConfidence: 0.55,
+      geocodeStatus: 'auto_matched',
+      duplicateGroupKey: 'dup:s1:magheru:22',
+      duplicateStatus: 'candidate'
+    });
+
+    const { agent, csrf } = await loginAs(
+      app,
+      SEED_ENV.SEED_CURATOR_EMAIL!,
+      SEED_ENV.SEED_CURATOR_PASSWORD!
+    );
+
+    const beforeRes = await agent.get('/api/buildings/review-queue?filter=reviewed&page=1&limit=25');
+    expect(beforeRes.status).toBe(200);
+    expect(beforeRes.body.total).toBe(0);
+    expect(beforeRes.body.summary.reviewed).toBe(0);
+
+    const patchRes = await agent
+      .patch(`/api/buildings/${buildingId}/geocode`)
+      .set('X-CSRF-Token', csrf)
+      .send({
+        geocodeStatus: 'confirmed',
+        lat: 44.4412,
+        lng: 26.0987,
+        duplicateStatus: 'confirmed_distinct',
+        reviewNotes: 'Verificat pe ortofotoplan; corp A distinct de corp B.'
+      });
+    expect(patchRes.status).toBe(200);
+
+    const afterRes = await agent.get('/api/buildings/review-queue?filter=reviewed&page=1&limit=25');
+    expect(afterRes.status).toBe(200);
+    expect(afterRes.body.total).toBe(1);
+    expect(afterRes.body.summary.reviewed).toBe(1);
+    expect(afterRes.body.items).toHaveLength(1);
+    expect(afterRes.body.items[0].id).toBe(buildingId);
+    expect(afterRes.body.items[0].geocodeStatus).toBe('confirmed');
+    expect(afterRes.body.items[0].duplicateStatus).toBe('confirmed_distinct');
+    expect(afterRes.body.items[0].reviewNotes).toBe(
+      'Verificat pe ortofotoplan; corp A distinct de corp B.'
+    );
+    expect(typeof afterRes.body.items[0].reviewedAt).toBe('string');
   });
 });
