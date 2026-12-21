@@ -809,7 +809,7 @@ export function MapExplorerPage() {
         : null;
 
   return (
-    <>
+    <div className="map-page-shell">
       <Header activeRoute="map" />
 
       <main className="workspace" data-authenticated={user ? 'true' : 'false'}>
@@ -1261,6 +1261,6 @@ export function MapExplorerPage() {
       {activeModal === 'preferences' && (
         <AlertPreferencesModal onClose={closeAuthModal} />
       )}
-    </>
+    </div>
   );
 }

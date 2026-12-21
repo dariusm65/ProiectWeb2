@@ -292,10 +292,24 @@ select:focus-visible {
 }
 
 /* DS-p39-004 Map Explorer */
+.map-page-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.map-page-shell > .topbar {
+  flex: 0 0 auto;
+}
+
 .workspace {
   display: grid;
   grid-template-columns: 370px minmax(0, 1fr);
-  min-height: calc(100vh - 61px);
+  flex: 1 1 0;
+  min-height: 0;
+  height: calc(100dvh - var(--header-height, 64px));
+  overflow: hidden;
 }
 
 .sidebar {
@@ -303,6 +317,9 @@ select:focus-visible {
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-4);
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
   background: var(--color-bg-surface);
   border-right: 1px solid var(--color-border-subtle);
 }
@@ -525,10 +542,9 @@ select:focus-visible {
 }
 
 .map-canvas {
-  position: sticky;
-  top: 0;
-  height: calc(100vh - 61px);
-  min-height: 520px;
+  position: relative;
+  height: 100%;
+  min-height: 0;
   overflow: hidden;
   background: var(--color-map-land);
 }
@@ -1507,10 +1523,20 @@ select:focus-visible {
 }
 
 @media (max-width: 960px) {
+  .map-page-shell {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
   .workspace {
     grid-template-columns: 1fr;
+    flex: none;
+    height: auto;
+    overflow: visible;
   }
   .sidebar {
+    height: auto;
+    overflow-y: visible;
     border-right: none;
     border-bottom: 1px solid var(--color-border-subtle);
   }
