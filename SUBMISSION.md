@@ -2,7 +2,11 @@
 
 - **Live URL:** https://p39-bucuresti.duckdns.org
 - **Repo URL:** https://github.com/dariusm65/ProiectWeb2
-- **Conturi de test:** 4 roluri RBAC (`visitor`, `subscriber`, `curator`, `admin`), inițializate idempotent din variabile de mediu prin `backend/src/seed.ts` (fără parole hardcodate în git, conform `D-001` / `D-002`). E-mailuri implicite în `.env.example`: `visitor.test@p39-bucuresti.local`, `subscriber.test@p39-bucuresti.local`, `curator.test@p39-bucuresti.local`, `admin.test@p39-bucuresti.local`; credențialele demo pentru mediul live sunt furnizate separat la predare.
+- **Conturi de test:** 4 roluri RBAC active pe producție, verificate cu `scripts/smoke.sh`:
+  - `visitor`: `visitor@p39-sibiu.local` / `Visitor#2026!Sibiu`
+  - `subscriber`: `subscriber@p39-sibiu.local` / `Subscriber#2026!Sibiu`
+  - `curator`: `curator@p39-sibiu.local` / `Curator#2026!Sibiu`
+  - `admin`: `admin@p39-sibiu.local` (parola de admin nu este stocată în repo; este furnizată în formularul din Classroom)
 - **Rulare locală:** `cp .env.example .env` (setare `POSTGRES_PASSWORD`, `SESSION_SECRET`, `CSRF_SECRET` ≥ 32 caractere) → `docker compose up --build` (aplicație + API la `http://localhost:3000`, OpenAPI la `http://localhost:3000/api/docs`, health la `http://localhost:3000/api/health`, Mailpit UI la `http://localhost:8025`).
 - **Comanda de teste:** `npm test` (Vitest + Supertest pe PostgreSQL 16 real — 15 fișiere, 63 teste), `npm run test:e2e` (Playwright E2E + offline PWA), `npm run lint`, `npm run typecheck`, `python3 docs/agents/tools/ledger-lint.py`.
 - **Dataset real:** `DATA.md` — registrul oficial AMCCRS București (`data/raw/Lista Cladiri 2026.csv`, 2.801 rânduri, actualizat `2026-10-06`, descărcat `2026-12-11`, SHA-256 `2504d0eca7a13e00f8b0450a9c12d1ef7dd177ef6d297de7e3cd2c20142fd6f1`, reutilizat în baza Legii 544/2001) + feed public INFP FDSNWS (`https://eida-sc3.infp.ro/fdsnws/event/1/query`, captură reală și fixture-uri în `backend/tests/fixtures/`).
