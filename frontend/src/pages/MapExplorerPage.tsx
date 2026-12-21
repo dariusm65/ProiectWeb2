@@ -106,6 +106,28 @@ const BUCHAREST_CENTER: [number, number] = [26.1025, 44.4268];
 const BUCHAREST_DEFAULT_ZOOM = 12;
 const MAP_MAX_ZOOM = 18;
 const SELECTED_BUILDING_ZOOM = 16.5;
+const MAP_CONFIDENCE_THRESHOLD = 0.8;
+
+function hasConfirmedMapPosition(
+  building: Pick<MapMarkerItem, 'lat' | 'lng' | 'geocodeStatus' | 'geocodeConfidence'>
+): boolean {
+  if (
+    typeof building.lat !== 'number' ||
+    !Number.isFinite(building.lat) ||
+    typeof building.lng !== 'number' ||
+    !Number.isFinite(building.lng)
+  ) {
+    return false;
+  }
+  if (building.geocodeStatus === 'confirmed') {
+    return true;
+  }
+  return (
+    building.geocodeStatus === 'auto_matched' &&
+    typeof building.geocodeConfidence === 'number' &&
+    building.geocodeConfidence >= MAP_CONFIDENCE_THRESHOLD
+  );
+}
 const MAP_SOURCE_ID = 'buildings';
 const LIGHT_BASEMAP_SOURCE_ID = 'esri-light-basemap';
 const LIGHT_BASEMAP_LAYER_ID = 'esri-light-basemap-tiles';
@@ -256,8 +278,10 @@ function formatHeightAndUnits(building: BuildingItem): string {
   return height;
 }
 
-function formatGeocodeStatus(status: string): string {
-  if (status === 'confirmed' || status === 'auto_matched') {
+function formatGeocodeStatus(
+  building: Pick<MapMarkerItem, 'lat' | 'lng' | 'geocodeStatus' | 'geocodeConfidence'>
+): string {
+  if (hasConfirmedMapPosition(building)) {
     return 'Adresă verificată';
   }
   return 'În curs de verificare';
@@ -728,14 +752,12 @@ export function MapExplorerPage() {
     selectedMarkerRef.current = null;
 
     const map = mapRef.current;
-    if (!map || !selectedId || !selectedMapMarker) {
+    if (!map || !selectedId || !selectedMapMarker || !hasConfirmedMapPosition(selectedMapMarker)) {
       lastFlyToKeyRef.current = null;
       return;
     }
-    const { lat, lng } = selectedMapMarker;
-    if (typeof lat !== 'number' || !Number.isFinite(lat) || typeof lng !== 'number' || !Number.isFinite(lng)) {
-      return;
-    }
+    const lat = selectedMapMarker.lat as number;
+    const lng = selectedMapMarker.lng as number;
 
     const displayCoords: [number, number] = displayCoordsById.get(selectedId) ?? [lng, lat];
     const [displayLng, displayLat] = displayCoords;
@@ -904,7 +926,12 @@ export function MapExplorerPage() {
                         {getBuildingRiskBadgeLabel(building)}
                       </span>
                     </div>
-                    <span className="card-meta">{formatBuildingMeta(building)}</span>
+                    <div className="card-meta-row">
+                      <span className="card-meta">{formatBuildingMeta(building)}</span>
+                      {!hasConfirmedMapPosition(building) && (
+                        <span className="unmapped-tag">Fără pin pe hartă</span>
+                      )}
+                    </div>
                   </button>
                   ))}
                 </>
@@ -948,7 +975,7 @@ export function MapExplorerPage() {
                 <div className="fact-tile">
                   <span className="detail-label">Poziție pe hartă</span>
                   <span className="detail-value">
-                    {formatGeocodeStatus(activeBuilding.geocodeStatus)}
+                    {formatGeocodeStatus(activeBuilding)}
                   </span>
                 </div>
                 <div className="fact-tile">
@@ -1145,6 +1172,13 @@ export function MapExplorerPage() {
           aria-label="Harta interactivă a clădirilor expertizate din București"
         >
           <div ref={mapContainerRef} className="maplibre-container" />
+
+          {viewParam === 'detail' && activeBuilding && !hasConfirmedMapPosition(activeBuilding) && (
+            <div className="map-unmapped-pill" role="status" aria-live="polite">
+              <span className="map-unmapped-dot" aria-hidden="true" />
+              <span>Această clădire nu are încă poziția confirmată pe hartă</span>
+            </div>
+          )}
 
           {latestQuake && (
             <span className="quake-strip">

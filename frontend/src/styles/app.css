@@ -408,6 +408,27 @@ select:focus-visible {
   color: var(--color-text-secondary);
 }
 
+.card-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.5rem;
+}
+
+.unmapped-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.0625rem 0.45rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-default);
+  background: var(--color-bg-elevated);
+  color: var(--color-text-secondary);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
 .risk-pill {
   display: inline-flex;
   align-items: center;
@@ -568,6 +589,43 @@ select:focus-visible {
   font-size: 11px;
   font-weight: 600;
   fill: var(--color-map-label);
+}
+
+.map-unmapped-pill {
+  position: absolute;
+  top: var(--space-4);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: calc(100% - 2 * var(--space-4));
+  padding: 0.45rem 0.875rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-default);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  box-shadow: var(--shadow-overlay);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  pointer-events: none;
+}
+
+.map-unmapped-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  flex-shrink: 0;
+}
+
+@media (max-width: 1279px) {
+  .map-unmapped-pill {
+    top: 3.5rem;
+  }
 }
 
 .quake-strip {
