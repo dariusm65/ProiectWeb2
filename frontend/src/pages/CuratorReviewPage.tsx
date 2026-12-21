@@ -83,6 +83,19 @@ export function CuratorReviewPage() {
   const activeItem: ReviewQueueItem | undefined =
     queueData?.items.find((i) => i.id === selectedId) ?? queueData?.items[0];
 
+  const needsGeocodeReview = activeItem
+    ? activeItem.geocodeStatus === 'pending' ||
+      activeItem.geocodeStatus === 'rejected' ||
+      activeItem.lat === null ||
+      activeItem.lng === null ||
+      activeItem.geocodeConfidence === null ||
+      activeItem.geocodeConfidence < 0.8
+    : false;
+
+  const hasDuplicateCandidate = activeItem
+    ? activeItem.duplicateStatus === 'candidate'
+    : false;
+
   const syncFormToItem = useCallback((item: ReviewQueueItem | undefined) => {
     if (!item) return;
     setLatInput(item.lat !== null ? String(item.lat) : '');
@@ -305,6 +318,31 @@ export function CuratorReviewPage() {
                         : 'Fără coordonate'}
                     </span>
                   </div>
+
+                  {needsGeocodeReview || hasDuplicateCandidate ? (
+                    <div
+                      className="curator-reason-callout"
+                      role="note"
+                      aria-label="De ce necesită verificare"
+                    >
+                      <div className="curator-reason-title">De ce necesită verificare</div>
+                      <ul className="curator-reason-list">
+                        {needsGeocodeReview ? (
+                          <li className="curator-reason-item">
+                            <strong>Poziție nesigură pe hartă</strong> — Adresa nu a fost localizată
+                            automat cu certitudine; verifică și poziționează pin-ul pe mini-hartă.
+                          </li>
+                        ) : null}
+                        {hasDuplicateCandidate ? (
+                          <li className="curator-reason-item">
+                            <strong>Posibilă dublură AMCCRS</strong> — Există alte intrări similare
+                            la aceeași adresă; verifică dacă sunt corpuri diferite sau aceeași
+                            clădire.
+                          </li>
+                        ) : null}
+                      </ul>
+                    </div>
+                  ) : null}
 
                   <div className="curator-compare-grid">
                     <div className="curator-compare-card">

@@ -1,7 +1,8 @@
-/* global self, caches, fetch, URL */
-const CACHE_NAME = 'seismo-offline-v4';
+/* global self, caches, fetch, URL, Response */
+const CACHE_NAME = 'seismo-offline-v5';
 const CORE_PRECACHE_URLS = [
   '/',
+  '/index.html',
   '/manifest.webmanifest',
   '/theme-init.js',
   '/fonts/bricolage-grotesque-700.woff2',
@@ -14,6 +15,92 @@ const CORE_PRECACHE_URLS = [
   '/fonts/plus-jakarta-sans-700.woff2',
   '/fonts/plus-jakarta-sans-700-ext.woff2'
 ];
+
+function offlineResponse() {
+  return new Response('Offline', {
+    status: 503,
+    statusText: 'Service Unavailable',
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+  });
+}
+
+async function matchShellFallback(request) {
+  const exact = await caches.match(request, { ignoreSearch: true });
+  if (exact instanceof Response) return exact;
+
+  const indexHtml = await caches.match('/index.html', { ignoreSearch: true });
+  if (indexHtml instanceof Response) return indexHtml;
+
+  const root = await caches.match('/', { ignoreSearch: true });
+  if (root instanceof Response) return root;
+
+  return offlineResponse();
+}
+
+async function handleNavigationRequest(request) {
+  try {
+    const res = await fetch(request);
+    if (res instanceof Response) {
+      if (res.ok) {
+        const cloneForRoot = res.clone();
+        const cloneForIndex = res.clone();
+        caches
+          .open(CACHE_NAME)
+          .then((c) =>
+            Promise.all([c.put('/', cloneForRoot), c.put('/index.html', cloneForIndex)])
+          )
+          .catch(() => undefined);
+      }
+      return res;
+    }
+  } catch {
+    // Fall through to cached shell or 503 offline fallback
+  }
+
+  try {
+    return await matchShellFallback(request);
+  } catch {
+    return offlineResponse();
+  }
+}
+
+async function handleAssetRequest(request) {
+  try {
+    const cached = await caches.match(request, { ignoreSearch: true });
+    if (cached instanceof Response) {
+      return cached;
+    }
+  } catch {
+    // Continue to network fetch
+  }
+
+  try {
+    const res = await fetch(request);
+    if (res instanceof Response) {
+      if (res.ok) {
+        const clone = res.clone();
+        caches
+          .open(CACHE_NAME)
+          .then((c) => c.put(request, clone))
+          .catch(() => undefined);
+      }
+      return res;
+    }
+  } catch {
+    // Fall through to cached fallback or 503 offline response
+  }
+
+  try {
+    const cachedFallback = await caches.match(request, { ignoreSearch: true });
+    if (cachedFallback instanceof Response) {
+      return cachedFallback;
+    }
+  } catch {
+    // Fall through to 503 offline response
+  }
+
+  return offlineResponse();
+}
 
 async function precacheShellAndAssets() {
   const cache = await caches.open(CACHE_NAME);
@@ -57,38 +144,9 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/api/')) return;
 
   if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then((res) => {
-          if (res.ok) {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put('/', clone));
-          }
-          return res;
-        })
-        .catch(async () => {
-          return (
-            (await caches.match('/', { ignoreSearch: true })) ||
-            (await caches.match(request, { ignoreSearch: true }))
-          );
-        })
-    );
+    event.respondWith(handleNavigationRequest(request));
     return;
   }
 
-  event.respondWith(
-    caches.match(request, { ignoreSearch: true }).then(
-      (cached) =>
-        cached ||
-        fetch(request)
-          .then((res) => {
-            if (res.ok) {
-              const clone = res.clone();
-              caches.open(CACHE_NAME).then((c) => c.put(request, clone));
-            }
-            return res;
-          })
-          .catch(() => caches.match(request, { ignoreSearch: true }))
-    )
-  );
+  event.respondWith(handleAssetRequest(request));
 });

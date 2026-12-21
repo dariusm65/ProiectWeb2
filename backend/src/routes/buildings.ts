@@ -372,6 +372,7 @@ export function createBuildingsRouter(pool: pg.Pool, config: AppConfig): Router 
           totalPending: Number(summaryRes.rows[0]?.total_pending ?? 0)
         };
 
+        const filterParams: unknown[] = filter === 'duplicate' ? [] : [threshold];
         const filterWhere =
           filter === 'geocode'
             ? geocodeCond
@@ -381,18 +382,21 @@ export function createBuildingsRouter(pool: pg.Pool, config: AppConfig): Router 
 
         const countRes = await pool.query<{ total: string }>(
           `SELECT COUNT(*) AS total FROM buildings WHERE ${filterWhere}`,
-          [threshold]
+          filterParams
         );
         const total = Number(countRes.rows[0]?.total ?? 0);
 
         const offset = (page - 1) * limit;
+        const rowsParams = [...filterParams, limit, offset];
+        const limitIdx = rowsParams.length - 1;
+        const offsetIdx = rowsParams.length;
         const rowsRes = await pool.query<BuildingRow>(
           `SELECT ${BUILDING_COLUMNS}
            FROM buildings
            WHERE ${filterWhere}
            ORDER BY (duplicate_status = 'candidate') DESC, geocode_confidence ASC NULLS FIRST, external_key ASC
-           LIMIT $2 OFFSET $3`,
-          [threshold, limit, offset]
+           LIMIT $${limitIdx} OFFSET $${offsetIdx}`,
+          rowsParams
         );
 
         const groupKeys = Array.from(

@@ -80,9 +80,11 @@ async function insertSampleBuilding(
      ) RETURNING id`,
     [
       key,
-      overrides.geocodeConfidence ?? 0.62,
+      overrides.geocodeConfidence !== undefined ? overrides.geocodeConfidence : 0.62,
       overrides.geocodeStatus ?? 'auto_matched',
-      overrides.duplicateGroupKey ?? 'dup:s1:balcescu:12-14',
+      overrides.duplicateGroupKey !== undefined
+        ? overrides.duplicateGroupKey
+        : 'dup:s1:balcescu:12-14',
       overrides.duplicateStatus ?? 'candidate'
     ]
   );
@@ -361,5 +363,75 @@ describe('Curator review queue, geocode confirmation, and building photo uploads
       .delete(`/api/buildings/${buildingId}/photos/${photoId}`)
       .set('X-CSRF-Token', curator.csrf);
     expect(repeatDel.status).toBe(404);
+  });
+
+  it('returns review-queue items and counts for filter=all, filter=geocode, and filter=duplicate', async () => {
+    const geocodeOnlyId = await insertSampleBuilding(pool, {
+      externalKey: 'amccrs-2026-rq-geocode-only',
+      geocodeConfidence: 0.62,
+      geocodeStatus: 'auto_matched',
+      duplicateGroupKey: null,
+      duplicateStatus: 'none'
+    });
+    const dupAId = await insertSampleBuilding(pool, {
+      externalKey: 'amccrs-2026-rq-dup-a',
+      geocodeConfidence: 1.0,
+      geocodeStatus: 'confirmed',
+      duplicateGroupKey: 'dup:s1:magheru:10',
+      duplicateStatus: 'candidate'
+    });
+    const dupBId = await insertSampleBuilding(pool, {
+      externalKey: 'amccrs-2026-rq-dup-b',
+      geocodeConfidence: 1.0,
+      geocodeStatus: 'confirmed',
+      duplicateGroupKey: 'dup:s1:magheru:10',
+      duplicateStatus: 'candidate'
+    });
+    const bothId = await insertSampleBuilding(pool, {
+      externalKey: 'amccrs-2026-rq-both',
+      geocodeConfidence: null,
+      geocodeStatus: 'pending',
+      duplicateGroupKey: 'dup:s1:victoriei:5',
+      duplicateStatus: 'candidate'
+    });
+
+    const { agent } = await loginAs(
+      app,
+      SEED_ENV.SEED_CURATOR_EMAIL!,
+      SEED_ENV.SEED_CURATOR_PASSWORD!
+    );
+
+    const allRes = await agent.get('/api/buildings/review-queue?filter=all&page=1&limit=25');
+    expect(allRes.status).toBe(200);
+    expect(allRes.body.total).toBe(4);
+    expect(allRes.body.summary).toEqual({
+      geocodePending: 2,
+      duplicateCandidates: 3,
+      totalPending: 4
+    });
+    expect(
+      (allRes.body.items as Array<{ id: string }>).map((item) => item.id).sort()
+    ).toEqual([geocodeOnlyId, dupAId, dupBId, bothId].sort());
+
+    const geocodeRes = await agent.get('/api/buildings/review-queue?filter=geocode&page=1&limit=25');
+    expect(geocodeRes.status).toBe(200);
+    expect(geocodeRes.body.total).toBe(2);
+    expect(
+      (geocodeRes.body.items as Array<{ id: string }>).map((item) => item.id).sort()
+    ).toEqual([geocodeOnlyId, bothId].sort());
+
+    const duplicateRes = await agent.get(
+      '/api/buildings/review-queue?filter=duplicate&page=1&limit=25'
+    );
+    expect(duplicateRes.status).toBe(200);
+    expect(duplicateRes.body.total).toBe(3);
+    expect(
+      (duplicateRes.body.items as Array<{ id: string }>).map((item) => item.id).sort()
+    ).toEqual([dupAId, dupBId, bothId].sort());
+
+    const dupAItem = (
+      duplicateRes.body.items as Array<{ id: string; duplicateGroup: Array<{ id: string }> }>
+    ).find((item) => item.id === dupAId);
+    expect(dupAItem?.duplicateGroup.map((s) => s.id)).toEqual([dupBId]);
   });
 });
