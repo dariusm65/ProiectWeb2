@@ -108,3 +108,11 @@ Ce am respins / corectat și de ce:
 - Datele oficiale AMCCRS nu au o coloană clară pentru anul consolidării (doar mențiuni în text liber), așa că am afișat o notă explicativă în loc să aproximez ani și am păstrat `MUST-07` ca `PARTIAL`.
 - Prima rulare `npm test` nu a putut accesa baza de date din sandbox, așa că am rerulat testele pe PostgreSQL 16.
 Ce am verificat: build-urile, lint/typecheck, `ledger-lint.py`, 49/49 teste backend și 8/8 teste E2E Playwright — toate verzi.
+
+## 2026-12-21 · Corecții pe `/curatori`, `/harta`, PWA și audit final de livrare
+Unealta: Antigravity CLI (`agy`)
+Ce am cerut (pe scurt): rezolvarea erorii 500 pe filtrul `Candidați duplicat` din `/curatori`, adăugarea paginării, a căutării și a tab-ului `Verificate`, corecții de layout pe `/harta`, fallback sigur în `sw.js` și un audit complet pe `README.md` și `SUBMISSION.md`.
+Ce am primit: fix-ul pe `/api/buildings/review-queue`, paginare + duplicate clicabile în `/curatori`, banner-ul pentru clădiri negeocodate pe `/harta`, `README.md` completat cu diagrama Mermaid și un dry-run de evaluator AI pe tot repo-ul.
+Ce am respins / corectat și de ce:
+- La verificarea pe live cu `scripts/smoke.sh` am observat că în `SUBMISSION.md` rămăseseră e-mailurile din `.env.example` (`@p39-bucuresti.local`) în locul conturilor reale active pe producție (`@p39-sibiu.local`); am actualizat `SUBMISSION.md` cu cele 3 conturi demo funcționale și am păstrat parola de `admin` în afara repo-ului.
+- Auditul a semnalat un fișier rămas accidental în root (`t (AMCCRS dataset)"`) și lipsa verificării pe adrese reale AMCCRS pentru `DOD-04`; am șters fișierul cu `git rm` și am adăugat în `SUBMISSION.md` cele 5 căutări confirmate direct pe live (inclusiv `Victoriei nr. 101` → `Calea VICTORIEI nr. 101 (corp A+B)`).
