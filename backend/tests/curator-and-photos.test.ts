@@ -408,7 +408,7 @@ describe('Curator review queue, geocode confirmation, and building photo uploads
       geocodePending: 2,
       duplicateCandidates: 3,
       totalPending: 4,
-      reviewed: 2
+      reviewed: 0
     });
     expect(
       (allRes.body.items as Array<{ id: string }>).map((item) => item.id).sort()
@@ -436,7 +436,14 @@ describe('Curator review queue, geocode confirmation, and building photo uploads
     expect(dupAItem?.duplicateGroup.map((s) => s.id)).toEqual([dupBId]);
   });
 
-  it('returns manually reviewed buildings in filter=reviewed with notes, reviewedAt, and summary.reviewed', async () => {
+  it('excludes unreviewed auto-rejected rows from filter=reviewed, includes curator-reviewed rows, and supports q search', async () => {
+    await insertSampleBuilding(pool, {
+      externalKey: 'amccrs-2026-auto-rejected',
+      geocodeConfidence: 0.2,
+      geocodeStatus: 'rejected',
+      duplicateGroupKey: null,
+      duplicateStatus: 'none'
+    });
     const buildingId = await insertSampleBuilding(pool, {
       externalKey: 'amccrs-2026-rq-reviewed',
       geocodeConfidence: 0.55,
@@ -451,11 +458,35 @@ describe('Curator review queue, geocode confirmation, and building photo uploads
       SEED_ENV.SEED_CURATOR_PASSWORD!
     );
 
+    // Auto-rejected building (reviewed_at IS NULL) must NOT appear in filter=reviewed
     const beforeRes = await agent.get('/api/buildings/review-queue?filter=reviewed&page=1&limit=25');
     expect(beforeRes.status).toBe(200);
     expect(beforeRes.body.total).toBe(0);
     expect(beforeRes.body.summary.reviewed).toBe(0);
 
+    // Search by external_key (amccrs key) and by address in pending queue
+    const byKeyRes = await agent.get(
+      '/api/buildings/review-queue?filter=all&q=amccrs-2026-auto-rejected'
+    );
+    expect(byKeyRes.status).toBe(200);
+    expect(byKeyRes.body.total).toBe(1);
+    expect(byKeyRes.body.items[0].externalKey).toBe('amccrs-2026-auto-rejected');
+    expect(byKeyRes.body.summary.totalPending).toBe(2);
+
+    const byAddrRes = await agent.get(
+      '/api/buildings/review-queue?filter=all&q=balcescu'
+    );
+    expect(byAddrRes.status).toBe(200);
+    expect(byAddrRes.body.total).toBe(2);
+
+    const noMatchRes = await agent.get(
+      '/api/buildings/review-queue?filter=all&q=adresa-inexistenta-xyz'
+    );
+    expect(noMatchRes.status).toBe(200);
+    expect(noMatchRes.body.total).toBe(0);
+    expect(noMatchRes.body.items).toHaveLength(0);
+
+    // Curator saves a review decision
     const patchRes = await agent
       .patch(`/api/buildings/${buildingId}/geocode`)
       .set('X-CSRF-Token', csrf)
@@ -468,6 +499,7 @@ describe('Curator review queue, geocode confirmation, and building photo uploads
       });
     expect(patchRes.status).toBe(200);
 
+    // Now appears in filter=reviewed (and still excludes the auto-rejected row)
     const afterRes = await agent.get('/api/buildings/review-queue?filter=reviewed&page=1&limit=25');
     expect(afterRes.status).toBe(200);
     expect(afterRes.body.total).toBe(1);
@@ -480,5 +512,13 @@ describe('Curator review queue, geocode confirmation, and building photo uploads
       'Verificat pe ortofotoplan; corp A distinct de corp B.'
     );
     expect(typeof afterRes.body.items[0].reviewedAt).toBe('string');
+
+    // Search inside filter=reviewed by key
+    const reviewedSearchRes = await agent.get(
+      '/api/buildings/review-queue?filter=reviewed&q=rq-reviewed'
+    );
+    expect(reviewedSearchRes.status).toBe(200);
+    expect(reviewedSearchRes.body.total).toBe(1);
+    expect(reviewedSearchRes.body.items[0].id).toBe(buildingId);
   });
 });

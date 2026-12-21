@@ -50,6 +50,8 @@ export function CuratorReviewPage() {
 
   const [filter, setFilter] = useState<QueueFilter>('all');
   const [page, setPage] = useState<number>(1);
+  const [searchInput, setSearchInput] = useState<string>('');
+  const [debouncedQuery, setDebouncedQuery] = useState<string>('');
   const [queueData, setQueueData] = useState<ReviewQueueResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -68,14 +70,41 @@ export function CuratorReviewPage() {
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
+  useEffect(() => {
+    const trimmed = searchInput.trim();
+    const timer = window.setTimeout(() => {
+      setDebouncedQuery((prev) => {
+        if (prev !== trimmed) {
+          setPage(1);
+          setExternalItem(null);
+          if (queueListRef.current) {
+            queueListRef.current.scrollTop = 0;
+          }
+        }
+        return trimmed;
+      });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
+
   const loadQueue = useCallback(
-    async (activeFilter: QueueFilter, activePage: number, signal?: AbortSignal) => {
+    async (
+      activeFilter: QueueFilter,
+      activePage: number,
+      activeQuery: string,
+      signal?: AbortSignal
+    ) => {
       if (!isAuthorized) return;
       setLoading(true);
       setLoadError(null);
       try {
         const data = await fetchReviewQueue(
-          { filter: activeFilter, page: activePage, limit: PAGE_LIMIT },
+          {
+            filter: activeFilter,
+            q: activeQuery || undefined,
+            page: activePage,
+            limit: PAGE_LIMIT
+          },
           signal
         );
         if (data.items.length === 0 && activePage > 1 && data.total > 0) {
@@ -102,9 +131,9 @@ export function CuratorReviewPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    void loadQueue(filter, page, controller.signal);
+    void loadQueue(filter, page, debouncedQuery, controller.signal);
     return () => controller.abort();
-  }, [filter, page, loadQueue]);
+  }, [filter, page, debouncedQuery, loadQueue]);
 
   const handleFilterChange = (nextFilter: QueueFilter) => {
     setFilter(nextFilter);
@@ -234,7 +263,7 @@ export function CuratorReviewPage() {
         `Decizia pentru ${activeItem.externalKey} a fost salvată.`
       );
       setExternalItem(null);
-      await loadQueue(filter, page);
+      await loadQueue(filter, page, debouncedQuery);
     } catch (err) {
       setSaveError(
         err instanceof ApiError
@@ -338,7 +367,11 @@ export function CuratorReviewPage() {
             {loadError ? (
               <div className="curator-banner danger" role="alert">
                 <span>{loadError}</span>
-                <button type="button" className="btn" onClick={() => void loadQueue(filter, page)}>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => void loadQueue(filter, page, debouncedQuery)}
+                >
                   Reîncearcă
                 </button>
               </div>
@@ -350,7 +383,7 @@ export function CuratorReviewPage() {
                   Se încarcă lista de verificare…
                 </p>
               </section>
-            ) : queueData && queueData.items.length === 0 ? (
+            ) : queueData && queueData.items.length === 0 && !debouncedQuery && !searchInput ? (
               <section className="curator-panel">
                 <p className="card-meta" style={{ margin: 0 }}>
                   {filter === 'reviewed'
@@ -358,62 +391,94 @@ export function CuratorReviewPage() {
                     : 'Toate clădirile evaluate și posibilele dubluri au fost verificate pentru acest filtru.'}
                 </p>
               </section>
-            ) : activeItem ? (
+            ) : queueData ? (
               <div className="curator-grid">
                 <section className="curator-panel curator-queue-panel" aria-label="Lista clădirilor din coadă">
-                  <div className="curator-queue-list" ref={queueListRef}>
-                    {queueData?.items.map((item) => (
+                  <div className="curator-search-wrap">
+                    <input
+                      type="search"
+                      className="curator-search-input"
+                      value={searchInput}
+                      onChange={(e) => setSearchInput(e.target.value)}
+                      placeholder="Caută adresă sau cheie AMCCRS..."
+                      aria-label="Caută adresă sau cheie AMCCRS"
+                    />
+                    {searchInput.length > 0 ? (
                       <button
-                        key={item.id}
                         type="button"
-                        data-building-id={item.id}
-                        className={
-                          item.id === activeItem.id
-                            ? 'curator-queue-item selected'
-                            : 'curator-queue-item'
-                        }
+                        className="curator-search-clear"
+                        aria-label="Șterge căutarea"
                         onClick={() => {
+                          setSearchInput('');
+                          setDebouncedQuery('');
+                          setPage(1);
                           setExternalItem(null);
-                          setSelectedId(item.id);
-                          setSaveMessage(null);
                         }}
                       >
-                        <div className="curator-queue-top">
-                          <span className="curator-queue-addr">{item.normalizedAddress}</span>
-                          {(() => {
-                            const badge = getCuratorRiskBadge(item.riskCategory);
-                            return (
-                              <span
-                                className="curator-pill"
-                                style={{ backgroundColor: badge.color, color: badge.textColor }}
-                              >
-                                {badge.label}
-                              </span>
-                            );
-                          })()}
-                        </div>
-                        <div className="curator-queue-meta">
-                          <span>{item.sector}</span>
-                          {item.geocodeStatus === 'confirmed' ? (
-                            <span className="curator-pill ok">Confirmată</span>
-                          ) : item.geocodeStatus === 'rejected' ? (
-                            <span className="curator-pill danger">Respinsă</span>
-                          ) : item.geocodeConfidence !== null ? (
-                            <span className="curator-pill warn num">
-                              Încredere {item.geocodeConfidence.toFixed(2).replace('.', ',')}
-                            </span>
-                          ) : (
-                            <span className="curator-pill danger">În așteptare</span>
-                          )}
-                          {item.duplicateStatus === 'candidate' ? (
-                            <span className="curator-pill warn">Posibil duplicat</span>
-                          ) : item.duplicateStatus === 'confirmed_distinct' ? (
-                            <span className="curator-pill ok">Distincte</span>
-                          ) : null}
-                        </div>
+                        ×
                       </button>
-                    ))}
+                    ) : null}
                   </div>
+
+                  {queueData.items.length === 0 ? (
+                    <p className="card-meta curator-empty-search">
+                      Nicio clădire găsită pentru „{debouncedQuery || searchInput}”.
+                    </p>
+                  ) : (
+                    <div className="curator-queue-list" ref={queueListRef}>
+                      {queueData.items.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          data-building-id={item.id}
+                          className={
+                            activeItem && item.id === activeItem.id
+                              ? 'curator-queue-item selected'
+                              : 'curator-queue-item'
+                          }
+                          onClick={() => {
+                            setExternalItem(null);
+                            setSelectedId(item.id);
+                            setSaveMessage(null);
+                          }}
+                        >
+                          <div className="curator-queue-top">
+                            <span className="curator-queue-addr">{item.normalizedAddress}</span>
+                            {(() => {
+                              const badge = getCuratorRiskBadge(item.riskCategory);
+                              return (
+                                <span
+                                  className="curator-pill"
+                                  style={{ backgroundColor: badge.color, color: badge.textColor }}
+                                >
+                                  {badge.label}
+                                </span>
+                              );
+                            })()}
+                          </div>
+                          <div className="curator-queue-meta">
+                            <span>{item.sector}</span>
+                            {item.geocodeStatus === 'confirmed' ? (
+                              <span className="curator-pill ok">Confirmată</span>
+                            ) : item.geocodeStatus === 'rejected' ? (
+                              <span className="curator-pill danger">Respinsă</span>
+                            ) : item.geocodeConfidence !== null ? (
+                              <span className="curator-pill warn num">
+                                Încredere {item.geocodeConfidence.toFixed(2).replace('.', ',')}
+                              </span>
+                            ) : (
+                              <span className="curator-pill danger">În așteptare</span>
+                            )}
+                            {item.duplicateStatus === 'candidate' ? (
+                              <span className="curator-pill warn">Posibil duplicat</span>
+                            ) : item.duplicateStatus === 'confirmed_distinct' ? (
+                              <span className="curator-pill ok">Distincte</span>
+                            ) : null}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
 
                   {totalPages > 1 ? (
                     <nav className="curator-pagination" aria-label="Paginare coadă verificare">
@@ -440,6 +505,7 @@ export function CuratorReviewPage() {
                   ) : null}
                 </section>
 
+                {activeItem ? (
                 <section className="curator-panel curator-detail-panel" aria-label="Detaliu verificare clădire">
                   <div className="curator-detail-header">
                     <div>
@@ -468,7 +534,7 @@ export function CuratorReviewPage() {
                     </span>
                   </div>
 
-                  {filter === 'reviewed' || activeItem.reviewedAt || activeItem.manualOverride ? (
+                  {filter === 'reviewed' || Boolean(activeItem.reviewedAt) ? (
                     <div
                       className="curator-reviewed-box"
                       role="status"
@@ -684,6 +750,13 @@ export function CuratorReviewPage() {
                     </div>
                   </form>
                 </section>
+                ) : (
+                  <section className="curator-panel curator-detail-panel">
+                    <p className="card-meta" style={{ margin: 0 }}>
+                      Selectează o clădire din listă sau ajustează termenul de căutare.
+                    </p>
+                  </section>
+                )}
               </div>
             ) : null}
           </>

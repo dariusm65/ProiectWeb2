@@ -33,6 +33,7 @@ const listBuildingsQuerySchema = z
 
 const reviewQueueQuerySchema = z.object({
   filter: z.enum(['all', 'geocode', 'duplicate', 'reviewed']).default('all'),
+  q: z.string().trim().max(120).optional(),
   page: z.coerce.number().int().min(1).max(100_000).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(25)
 });
@@ -350,11 +351,11 @@ export function createBuildingsRouter(pool: pg.Pool, config: AppConfig): Router 
           return;
         }
 
-        const { filter, page, limit } = parsed.data;
+        const { filter, q, page, limit } = parsed.data;
         const threshold = config.geocodeConfidenceThreshold;
         const geocodeCond = `(geocode_status IN ('pending', 'rejected') OR (geocode_status = 'auto_matched' AND (lat IS NULL OR lng IS NULL OR geocode_confidence IS NULL OR geocode_confidence < $1)))`;
         const dupCond = `duplicate_status = 'candidate'`;
-        const reviewedCond = `(reviewed_at IS NOT NULL OR manual_override = TRUE OR geocode_status IN ('confirmed', 'rejected') OR duplicate_status = 'confirmed_distinct')`;
+        const reviewedCond = `(reviewed_at IS NOT NULL OR reviewed_by IS NOT NULL)`;
 
         const summaryRes = await pool.query<{
           geocode_pending: string;
@@ -388,13 +389,26 @@ export function createBuildingsRouter(pool: pg.Pool, config: AppConfig): Router 
               : filter === 'reviewed'
                 ? reviewedCond
                 : `(${geocodeCond} OR ${dupCond})`;
+        const whereParts: string[] = [filterWhere];
+        if (q && q.length > 0) {
+          const rawPattern = `%${q}%`;
+          filterParams.push(rawPattern);
+          const rawIdx = filterParams.length;
+          const cleanPattern = `%${stripDiacriticsLower(q)}%`;
+          filterParams.push(cleanPattern);
+          const cleanIdx = filterParams.length;
+          whereParts.push(
+            `(normalized_address ILIKE $${rawIdx} OR raw_address ILIKE $${rawIdx} OR normalized_street ILIKE $${rawIdx} OR external_key ILIKE $${rawIdx} OR search_address LIKE $${cleanIdx})`
+          );
+        }
+        const whereSql = whereParts.join(' AND ');
         const orderBy =
           filter === 'reviewed'
             ? 'ORDER BY reviewed_at DESC NULLS LAST, updated_at DESC, external_key ASC'
             : "ORDER BY (duplicate_status = 'candidate') DESC, geocode_confidence ASC NULLS FIRST, external_key ASC";
 
         const countRes = await pool.query<{ total: string }>(
-          `SELECT COUNT(*) AS total FROM buildings WHERE ${filterWhere}`,
+          `SELECT COUNT(*) AS total FROM buildings WHERE ${whereSql}`,
           filterParams
         );
         const total = Number(countRes.rows[0]?.total ?? 0);
@@ -406,7 +420,7 @@ export function createBuildingsRouter(pool: pg.Pool, config: AppConfig): Router 
         const rowsRes = await pool.query<BuildingRow>(
           `SELECT ${BUILDING_COLUMNS}
            FROM buildings
-           WHERE ${filterWhere}
+           WHERE ${whereSql}
            ${orderBy}
            LIMIT $${limitIdx} OFFSET $${offsetIdx}`,
           rowsParams

@@ -891,6 +891,7 @@ export function saveAlertPreferences(prefs: AlertPreferences): void {
 export async function fetchReviewQueue(
   params: {
     filter?: 'all' | 'geocode' | 'duplicate' | 'reviewed';
+    q?: string;
     page?: number;
     limit?: number;
   } = {},
@@ -898,6 +899,7 @@ export async function fetchReviewQueue(
 ): Promise<ReviewQueueResponse> {
   const qs = new URLSearchParams();
   if (params.filter) qs.set('filter', params.filter);
+  if (params.q) qs.set('q', params.q);
   if (params.page) qs.set('page', String(params.page));
   if (params.limit) qs.set('limit', String(params.limit));
   const res = await fetch(`/api/buildings/review-queue?${qs.toString()}`, {
