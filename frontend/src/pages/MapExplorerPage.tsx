@@ -1173,23 +1173,25 @@ export function MapExplorerPage() {
         >
           <div ref={mapContainerRef} className="maplibre-container" />
 
-          {viewParam === 'detail' && activeBuilding && !hasConfirmedMapPosition(activeBuilding) && (
-            <div className="map-unmapped-pill" role="status" aria-live="polite">
-              <span className="map-unmapped-dot" aria-hidden="true" />
-              <span>Această clădire nu are încă poziția confirmată pe hartă</span>
-            </div>
-          )}
+          <div className="map-top-overlays">
+            {latestQuake && (
+              <span className="quake-strip">
+                <span
+                  className="dot"
+                  style={{ background: 'var(--color-accent)' }}
+                  aria-hidden="true"
+                />
+                {formatLatestQuake(latestQuake)}
+              </span>
+            )}
 
-          {latestQuake && (
-            <span className="quake-strip">
-              <span
-                className="dot"
-                style={{ background: 'var(--color-accent)' }}
-                aria-hidden="true"
-              />
-              {formatLatestQuake(latestQuake)}
-            </span>
-          )}
+            {viewParam === 'detail' && activeBuilding && !hasConfirmedMapPosition(activeBuilding) && (
+              <div className="map-unmapped-pill" role="status" aria-live="polite">
+                <span className="map-unmapped-dot" aria-hidden="true" />
+                <span>Această clădire nu are încă poziția confirmată pe hartă</span>
+              </div>
+            )}
+          </div>
 
           <div className="map-legend" aria-label="Legendă culori">
             {LEGEND_CATEGORY_KEYS.map((key) => {
